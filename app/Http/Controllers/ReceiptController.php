@@ -13,7 +13,7 @@ class ReceiptController extends Controller
     public function index(Request $request): Response
     {
         $query = Sale::query()
-            ->with(['customer:id,name', 'user:id,name'])
+            ->with('user:id,name')
             ->withCount('items')
             ->where('status', 'completed')
             ->when(! $request->user()->isSuperAdmin(), fn ($query) => $query->where('user_id', $request->user()->id))
@@ -38,7 +38,7 @@ class ReceiptController extends Controller
             abort(404);
         }
 
-        $sale->load(['customer:id,name,phone', 'user:id,name', 'items.product:id,code,name,unit_id', 'items.product.unit:id,symbol']);
+        $sale->load(['user:id,name', 'items.product:id,code,name,unit_id', 'items.product.unit:id,symbol']);
 
         return Inertia::render('Receipts/Show', [
             'sale' => $this->serializeSale($sale, true),
@@ -52,8 +52,6 @@ class ReceiptController extends Controller
             'id' => $sale->id,
             'sale_code' => $sale->sale_code,
             'sale_date' => optional($sale->sale_date)->timezone(config('app.timezone'))->format('d M Y H:i'),
-            'customer' => $sale->customer?->name ?? 'Umum',
-            'customer_phone' => $sale->customer?->phone,
             'user' => $sale->user?->name ?? '-',
             'subtotal' => (float) $sale->subtotal,
             'discount' => (float) $sale->discount,

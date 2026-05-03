@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StockAdjustmentRequest;
-use App\Models\Category;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Support\ActivityLogger;
@@ -17,14 +16,17 @@ use Inertia\Response;
 
 class StockController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request): RedirectResponse
     {
-        return $this->stockPage($request, false);
+        return redirect()->route('products.index', $request->only(['search', 'category_id', 'stock_status']));
     }
 
-    public function low(Request $request): Response
+    public function low(Request $request): RedirectResponse
     {
-        return $this->stockPage($request, true);
+        return redirect()->route('products.index', [
+            ...$request->only(['search', 'category_id']),
+            'stock_status' => 'attention',
+        ]);
     }
 
     public function movements(Request $request): Response
@@ -57,7 +59,6 @@ class StockController extends Controller
             'movements' => $movements,
             'filters' => $request->only(['product_id', 'type', 'date_from', 'date_to']),
             'products' => Product::orderBy('name')->get(['id', 'code', 'name']),
-            'canAdjust' => $request->user()->can('adjust-stock'),
         ]);
     }
 
@@ -115,56 +116,4 @@ class StockController extends Controller
         return redirect()->route('stock.movements')->with('success', 'Penyesuaian stok berhasil dicatat.');
     }
 
-    private function stockPage(Request $request, bool $lowOnly): Response
-    {
-        $query = Product::query()
-            ->with(['category:id,name', 'unit:id,symbol'])
-            ->when($lowOnly, fn ($query) => $query->whereColumn('stock', '<=', 'low_stock_threshold'))
-            ->when($request->search, fn ($query, $search) => $query->where(function ($query) use ($search) {
-                $query->where('code', 'like', "%$search%")
-                    ->orWhere('name', 'like', "%$search%");
-            }))
-            ->when($request->category_id, fn ($query, $categoryId) => $query->where('category_id', $categoryId))
-            ->when(! $lowOnly && $request->stock_status, function ($query) use ($request) {
-                if ($request->stock_status === 'safe') {
-                    $query->whereColumn('stock', '>', 'low_stock_threshold');
-                }
-
-                if ($request->stock_status === 'low') {
-                    $query->whereColumn('stock', '<=', 'low_stock_threshold')->where('stock', '>', 0);
-                }
-
-                if ($request->stock_status === 'out') {
-                    $query->where('stock', 0);
-                }
-            })
-            ->orderBy('stock')
-            ->orderBy('name');
-
-        return Inertia::render('Stock/Index', [
-            'products' => $query->paginate(20)->withQueryString()->through(fn (Product $product): array => $this->serializeStockProduct($product)),
-            'filters' => $request->only(['search', 'category_id', 'stock_status']),
-            'categories' => Category::orderBy('name')->get(['id', 'name']),
-            'lowOnly' => $lowOnly,
-            'canAdjust' => $request->user()->can('adjust-stock'),
-        ]);
-    }
-
-    private function serializeStockProduct(Product $product): array
-    {
-        $stock = (float) $product->stock;
-        $threshold = (float) $product->low_stock_threshold;
-
-        return [
-            'id' => $product->id,
-            'code' => $product->code,
-            'name' => $product->name,
-            'category' => $product->category?->name,
-            'unit' => $product->unit?->symbol,
-            'stock' => $stock,
-            'low_stock_threshold' => $threshold,
-            'is_active' => $product->is_active,
-            'stock_status' => $stock <= 0 ? 'Habis' : ($stock <= $threshold ? 'Menipis' : 'Aman'),
-        ];
-    }
 }

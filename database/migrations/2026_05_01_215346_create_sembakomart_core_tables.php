@@ -35,14 +35,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::create('customers', function (Blueprint $table) {
-            $table->id();
-            $table->string('name', 150)->index();
-            $table->string('phone', 30)->nullable();
-            $table->text('address')->nullable();
-            $table->timestamps();
-        });
-
         Schema::create('products', function (Blueprint $table) {
             $table->id();
             $table->foreignId('category_id')->constrained()->restrictOnDelete();
@@ -54,7 +46,6 @@ return new class extends Migration
             $table->decimal('selling_price', 12, 2)->default(0);
             $table->unsignedDecimal('stock', 12, 2)->default(0);
             $table->decimal('low_stock_threshold', 12, 2)->default(0);
-            $table->string('image_path', 500)->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
 
@@ -72,7 +63,7 @@ return new class extends Migration
             $table->decimal('subtotal', 12, 2)->default(0);
             $table->decimal('discount', 12, 2)->default(0);
             $table->decimal('total_amount', 12, 2)->default(0);
-            $table->enum('status', ['draft', 'completed', 'cancelled'])->index();
+            $table->enum('status', ['draft', 'completed'])->index();
             $table->text('notes')->nullable();
             $table->timestamps();
         });
@@ -91,7 +82,6 @@ return new class extends Migration
 
         Schema::create('sales', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('customer_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('user_id')->constrained()->restrictOnDelete();
             $table->string('sale_code', 50)->unique();
             $table->dateTime('sale_date')->index();
@@ -101,7 +91,7 @@ return new class extends Migration
             $table->decimal('paid_amount', 12, 2)->default(0);
             $table->decimal('change_amount', 12, 2)->default(0);
             $table->enum('payment_method', ['cash', 'transfer', 'qris', 'other']);
-            $table->enum('status', ['completed', 'cancelled'])->index();
+            $table->enum('status', ['completed'])->index();
             $table->text('notes')->nullable();
             $table->timestamps();
 
@@ -126,7 +116,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('product_id')->constrained()->restrictOnDelete();
             $table->foreignId('user_id')->constrained()->restrictOnDelete();
-            $table->enum('type', ['purchase', 'sale', 'adjustment', 'cancel_purchase', 'cancel_sale']);
+            $table->enum('type', ['purchase', 'sale', 'adjustment']);
             $table->string('reference_type', 100)->nullable();
             $table->unsignedBigInteger('reference_id')->nullable();
             $table->decimal('quantity_in', 12, 2)->default(0);
@@ -190,7 +180,6 @@ return new class extends Migration
         Schema::dropIfExists('purchase_items');
         Schema::dropIfExists('purchases');
         Schema::dropIfExists('products');
-        Schema::dropIfExists('customers');
         Schema::dropIfExists('suppliers');
         Schema::dropIfExists('units');
         Schema::dropIfExists('categories');

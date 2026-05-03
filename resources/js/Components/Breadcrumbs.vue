@@ -7,11 +7,20 @@ defineProps({
         type: Array,
         default: () => [],
     },
+    compact: {
+        type: Boolean,
+        default: false,
+    },
 });
 </script>
 
 <template>
-    <nav v-if="items.length" class="mb-3 flex items-center gap-1 overflow-x-auto text-sm text-slate-500" aria-label="Breadcrumb">
+    <nav
+        v-if="items.length"
+        class="flex items-center gap-1 overflow-x-auto text-slate-500"
+        :class="compact ? 'text-xs' : 'mb-3 text-sm'"
+        aria-label="Breadcrumb"
+    >
         <template v-for="(item, index) in items" :key="`${item.label}-${index}`">
             <Link
                 v-if="item.href && index < items.length - 1"

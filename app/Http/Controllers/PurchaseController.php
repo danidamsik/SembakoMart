@@ -145,66 +145,7 @@ class PurchaseController extends Controller
 
         return Inertia::render('Purchases/Show', [
             'purchase' => $this->serializePurchase($purchase, true),
-            'canCancel' => request()->user()->can('cancel-purchases') && $purchase->status !== 'cancelled',
         ]);
-    }
-
-    public function cancel(Purchase $purchase): RedirectResponse
-    {
-        abort_unless(request()->user()->can('cancel-purchases'), 403);
-
-        $purchase = DB::transaction(function () use ($purchase): Purchase {
-            $purchase = Purchase::whereKey($purchase->id)->lockForUpdate()->firstOrFail();
-
-            if ($purchase->status === 'cancelled') {
-                throw ValidationException::withMessages([
-                    'purchase' => 'Pembelian sudah dibatalkan.',
-                ]);
-            }
-
-            $purchase->load('items');
-
-            if ($purchase->status === 'completed') {
-                foreach ($purchase->items as $item) {
-                    $product = Product::whereKey($item->product_id)->lockForUpdate()->firstOrFail();
-                    $stockBefore = (float) $product->stock;
-                    $quantity = (float) $item->quantity;
-                    $stockAfter = $stockBefore - $quantity;
-
-                    if ($stockAfter < 0) {
-                        throw ValidationException::withMessages([
-                            'purchase' => 'Pembatalan ditolak karena stok produk '.$product->name.' tidak mencukupi.',
-                        ]);
-                    }
-
-                    $product->update(['stock' => $stockAfter]);
-
-                    $product->stockMovements()->create([
-                        'user_id' => request()->user()->id,
-                        'type' => 'cancel_purchase',
-                        'reference_type' => 'purchases',
-                        'reference_id' => $purchase->id,
-                        'quantity_in' => 0,
-                        'quantity_out' => $quantity,
-                        'stock_before' => $stockBefore,
-                        'stock_after' => $stockAfter,
-                        'notes' => 'Pembatalan pembelian '.$purchase->purchase_code,
-                    ]);
-                }
-            }
-
-            $purchase->update(['status' => 'cancelled']);
-
-            return $purchase;
-        });
-
-        ActivityLogger::log(request(), 'cancel_purchase', 'purchases', 'Pembelian dibatalkan.', 'purchases', $purchase->id, [
-            'purchase_code' => $purchase->purchase_code,
-            'total_amount' => (float) $purchase->total_amount,
-            'items_count' => $purchase->items()->count(),
-        ]);
-
-        return redirect()->route('purchases.show', $purchase)->with('success', 'Pembelian berhasil dibatalkan.');
     }
 
     private function purchaseList(Request $request, bool $draftOnly): Response
@@ -216,7 +157,7 @@ class PurchaseController extends Controller
                 ->where('user_id', $request->user()->id)
                 ->where('status', 'draft'))
             ->when($draftOnly, fn ($query) => $query->where('status', 'draft'))
-            ->when($request->status && ! $draftOnly, fn ($query, $status) => $query->where('status', $status))
+            ->when(! $draftOnly && in_array((string) $request->status, ['draft', 'completed'], true), fn ($query) => $query->where('status', $request->status))
             ->when($request->supplier_id, fn ($query, $supplierId) => $query->where('supplier_id', $supplierId))
             ->when($request->date_from, fn ($query, $date) => $query->whereDate('purchase_date', '>=', $date))
             ->when($request->date_to, fn ($query, $date) => $query->whereDate('purchase_date', '<=', $date))
@@ -228,7 +169,6 @@ class PurchaseController extends Controller
             'filters' => $request->only(['status', 'supplier_id', 'date_from', 'date_to']),
             'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
             'draftOnly' => $draftOnly,
-            'canCancel' => $request->user()->can('cancel-purchases'),
             'canComplete' => $request->user()->can('complete-purchases'),
         ]);
     }

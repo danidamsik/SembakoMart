@@ -25,7 +25,6 @@ const filterForm = ref({
 const columns = [
     { key: 'sale_code', label: 'Kode' },
     { key: 'sale_date', label: 'Tanggal' },
-    { key: 'customer', label: 'Customer' },
     { key: 'user', label: 'Kasir' },
     { key: 'items_count', label: 'Item', align: 'right' },
     { key: 'total_amount', label: 'Total', align: 'right' },

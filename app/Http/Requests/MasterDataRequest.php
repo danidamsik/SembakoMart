@@ -15,7 +15,6 @@ class MasterDataRequest extends FormRequest
             str_starts_with($routeName, 'categories.') => $this->user()?->can('manage-categories') ?? false,
             str_starts_with($routeName, 'units.') => $this->user()?->can('manage-units') ?? false,
             str_starts_with($routeName, 'suppliers.') => $this->user()?->can('manage-suppliers') ?? false,
-            str_starts_with($routeName, 'customers.') => ($this->user()?->can('manage-customers') || $this->user()?->can('create-customers')) ?? false,
             default => false,
         };
     }
@@ -52,10 +51,6 @@ class MasterDataRequest extends FormRequest
             ];
         }
 
-        return [
-            'name' => ['required', 'string', 'max:150'],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'address' => ['nullable', 'string', 'max:1000'],
-        ];
+        return [];
     }
 }

@@ -75,7 +75,7 @@ class SecurityAuditTest extends TestCase
                 'name' => 'Produk Audit Baru',
                 'purchase_price' => 11000,
                 'selling_price' => 13000,
-                'stock' => 99,
+                'stock' => 0,
                 'low_stock_threshold' => 3,
                 'is_active' => true,
             ])

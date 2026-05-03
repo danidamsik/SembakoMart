@@ -43,16 +43,6 @@ class ReceiptTest extends TestCase
             );
     }
 
-    public function test_receipt_is_not_available_for_cancelled_sale(): void
-    {
-        $cashier = User::factory()->create(['role' => User::ROLE_CASHIER]);
-        $sale = $this->createSale($cashier, 'cancelled');
-
-        $this->actingAs($cashier)
-            ->get(route('sales.receipt', $sale))
-            ->assertNotFound();
-    }
-
     public function test_cashier_can_not_view_other_cashiers_receipt(): void
     {
         $cashier = User::factory()->create(['role' => User::ROLE_CASHIER]);
@@ -69,7 +59,6 @@ class ReceiptTest extends TestCase
         $cashier = User::factory()->create(['role' => User::ROLE_CASHIER]);
         $otherCashier = User::factory()->create(['role' => User::ROLE_CASHIER]);
         $ownCompleted = $this->createSale($cashier, 'completed');
-        $this->createSale($cashier, 'cancelled');
         $this->createSale($otherCashier, 'completed');
 
         $this->actingAs($cashier)
@@ -95,7 +84,6 @@ class ReceiptTest extends TestCase
     private function createSale(User $user, string $status): Sale
     {
         $sale = Sale::create([
-            'customer_id' => null,
             'user_id' => $user->id,
             'sale_code' => 'SAL-TEST-'.fake()->unique()->numerify('####'),
             'sale_date' => now(),

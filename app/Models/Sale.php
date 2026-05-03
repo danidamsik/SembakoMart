@@ -10,7 +10,6 @@ class Sale extends Model
     use HasFactory;
 
     protected $fillable = [
-        'customer_id',
         'user_id',
         'sale_code',
         'sale_date',
@@ -32,11 +31,6 @@ class Sale extends Model
         'paid_amount' => 'decimal:2',
         'change_amount' => 'decimal:2',
     ];
-
-    public function customer()
-    {
-        return $this->belongsTo(Customer::class);
-    }
 
     public function user()
     {

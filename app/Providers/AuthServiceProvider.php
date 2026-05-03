@@ -67,23 +67,13 @@ class AuthServiceProvider extends ServiceProvider
                 User::ROLE_EMPLOYEE,
             ],
             'manage-suppliers' => [],
-            'view-customers' => [
-                User::ROLE_CASHIER,
-            ],
-            'manage-customers' => [],
-            'create-customers' => [
-                User::ROLE_CASHIER,
-            ],
             'create-draft-purchases' => [
                 User::ROLE_CASHIER,
-                User::ROLE_EMPLOYEE,
             ],
             'view-purchases' => [
                 User::ROLE_CASHIER,
-                User::ROLE_EMPLOYEE,
             ],
             'complete-purchases' => [],
-            'cancel-purchases' => [],
             'view-stock' => [
                 User::ROLE_CASHIER,
                 User::ROLE_EMPLOYEE,
@@ -95,7 +85,6 @@ class AuthServiceProvider extends ServiceProvider
             'view-own-sales' => [
                 User::ROLE_CASHIER,
             ],
-            'cancel-sales' => [],
             'manage-expenses' => [],
             'view-reports' => [],
             'export-reports' => [],

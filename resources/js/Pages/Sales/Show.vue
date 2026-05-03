@@ -1,21 +1,16 @@
 <script setup>
-import { computed, ref } from 'vue';
-import { Head, useForm } from '@inertiajs/vue3';
-import { FileText, Plus, XCircle } from 'lucide-vue-next';
+import { computed } from 'vue';
+import { Head } from '@inertiajs/vue3';
+import { FileText, Plus } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AppButton from '@/Components/AppButton.vue';
 import Badge from '@/Components/Badge.vue';
 import DataTable from '@/Components/DataTable.vue';
-import ErrorState from '@/Components/ErrorState.vue';
-import Modal from '@/Components/Modal.vue';
 
 const props = defineProps({
     sale: { type: Object, required: true },
-    canCancel: { type: Boolean, default: false },
 });
 
-const showCancelModal = ref(false);
-const cancelForm = useForm({});
 const rows = computed(() => props.sale.items ?? []);
 
 const columns = [
@@ -28,7 +23,6 @@ const columns = [
 
 const statusLabels = {
     completed: 'Completed',
-    cancelled: 'Cancelled',
 };
 
 const paymentLabels = {
@@ -46,14 +40,6 @@ const formatCurrency = (value) => new Intl.NumberFormat('id-ID', {
 
 const formatNumber = (value) => new Intl.NumberFormat('id-ID').format(Number(value ?? 0));
 
-const cancelSale = () => {
-    cancelForm.post(route('sales.cancel', props.sale.id), {
-        preserveScroll: true,
-        onSuccess: () => {
-            showCancelModal.value = false;
-        },
-    });
-};
 </script>
 
 <template>
@@ -81,19 +67,11 @@ const cancelSale = () => {
                 <FileText class="h-4 w-4" aria-hidden="true" />
                 Cetak Nota
             </AppButton>
-            <AppButton v-if="canCancel" variant="danger" @click="showCancelModal = true">
-                <XCircle class="h-4 w-4" aria-hidden="true" />
-                Batalkan
-            </AppButton>
         </template>
 
         <div class="grid gap-4 lg:grid-cols-[1fr_320px]">
             <div class="min-w-0 rounded-md border border-slate-200 bg-white p-6 shadow-sm">
-                <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <p class="text-sm text-slate-500">Customer</p>
-                        <p class="font-semibold text-slate-900">{{ sale.customer }}</p>
-                    </div>
+                <div class="mb-4 flex justify-end">
                     <Badge :variant="sale.status">{{ statusLabels[sale.status] }}</Badge>
                 </div>
 
@@ -151,23 +129,5 @@ const cancelSale = () => {
             </div>
         </div>
 
-        <Modal :show="showCancelModal" max-width="md" @close="showCancelModal = false">
-            <div class="p-6">
-                <h2 class="text-lg font-bold text-slate-900">Batalkan penjualan</h2>
-                <p class="mt-2 text-sm text-slate-600">
-                    Penjualan {{ sale.sale_code }} akan dibatalkan dan stok item akan dikembalikan lewat stock movement.
-                </p>
-                <ErrorState
-                    v-if="cancelForm.errors.sale"
-                    class="mt-4"
-                    title="Pembatalan ditolak"
-                    :message="cancelForm.errors.sale"
-                />
-                <div class="mt-6 flex justify-end gap-2">
-                    <AppButton variant="secondary" :disabled="cancelForm.processing" @click="showCancelModal = false">Tutup</AppButton>
-                    <AppButton variant="danger" :loading="cancelForm.processing" @click="cancelSale">Batalkan</AppButton>
-                </div>
-            </div>
-        </Modal>
     </AuthenticatedLayout>
 </template>

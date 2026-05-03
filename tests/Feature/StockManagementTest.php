@@ -15,14 +15,16 @@ class StockManagementTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_roles_can_view_stock_pages_but_only_super_admin_can_adjust_stock(): void
+    public function test_roles_can_view_product_stock_page_but_only_super_admin_can_adjust_stock(): void
     {
         $cashier = User::factory()->create(['role' => User::ROLE_CASHIER]);
         $employee = User::factory()->create(['role' => User::ROLE_EMPLOYEE]);
         $this->createProduct();
 
-        $this->actingAs($cashier)->get(route('stock.index'))->assertOk();
-        $this->actingAs($employee)->get(route('stock.low'))->assertOk();
+        $this->actingAs($cashier)->get(route('products.index'))->assertOk();
+        $this->actingAs($employee)->get(route('products.index', ['stock_status' => 'attention']))->assertOk();
+        $this->actingAs($employee)->get(route('stock.index'))->assertRedirect(route('products.index'));
+        $this->actingAs($employee)->get(route('stock.low'))->assertRedirect(route('products.index', ['stock_status' => 'attention']));
         $this->actingAs($employee)->get(route('stock.movements'))->assertOk();
 
         $this->actingAs($cashier)
@@ -34,7 +36,7 @@ class StockManagementTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_low_stock_page_uses_stock_less_than_or_equal_threshold_rule(): void
+    public function test_product_stock_page_can_filter_low_stock_with_stock_less_than_or_equal_threshold_rule(): void
     {
         $employee = User::factory()->create(['role' => User::ROLE_EMPLOYEE]);
         $this->createProduct(['code' => 'SAFE-001', 'name' => 'Produk Aman', 'stock' => 12, 'low_stock_threshold' => 5]);
@@ -42,11 +44,11 @@ class StockManagementTest extends TestCase
         $this->createProduct(['code' => 'OUT-001', 'name' => 'Produk Habis', 'stock' => 0, 'low_stock_threshold' => 3]);
 
         $this->actingAs($employee)
-            ->get(route('stock.low'))
+            ->get(route('products.index', ['stock_status' => 'attention']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Stock/Index')
-                ->where('lowOnly', true)
+                ->component('Products/Index')
+                ->where('filters.stock_status', 'attention')
                 ->has('products.data', 2)
                 ->where('products.data.0.name', 'Produk Habis')
                 ->where('products.data.1.name', 'Produk Menipis')
@@ -139,7 +141,7 @@ class StockManagementTest extends TestCase
         $this->assertDatabaseMissing('stock_movements', ['product_id' => $product->id]);
     }
 
-    public function test_product_update_can_not_change_stock_directly(): void
+    public function test_product_update_can_change_stock_and_creates_stock_movement(): void
     {
         $superAdmin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN]);
         $product = $this->createProduct(['stock' => 8]);
@@ -159,8 +161,16 @@ class StockManagementTest extends TestCase
             ])
             ->assertRedirect(route('products.index'));
 
-        $this->assertSame(8.0, (float) $product->fresh()->stock);
-        $this->assertDatabaseMissing('stock_movements', ['product_id' => $product->id]);
+        $this->assertSame(99.0, (float) $product->fresh()->stock);
+
+        $movement = StockMovement::where('product_id', $product->id)->firstOrFail();
+        $this->assertSame('adjustment', $movement->type);
+        $this->assertSame('product_update', $movement->reference_type);
+        $this->assertSame(91.0, (float) $movement->quantity_in);
+        $this->assertSame(0.0, (float) $movement->quantity_out);
+        $this->assertSame(8.0, (float) $movement->stock_before);
+        $this->assertSame(99.0, (float) $movement->stock_after);
+        $this->assertSame('Stok diperbarui dari form produk', $movement->notes);
     }
 
     private function createProduct(array $overrides = []): Product

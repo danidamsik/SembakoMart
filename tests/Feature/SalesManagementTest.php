@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
-use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\Unit;
@@ -19,7 +18,6 @@ class SalesManagementTest extends TestCase
     public function test_cashier_can_create_completed_sale_that_reduces_stock_and_creates_movement(): void
     {
         $cashier = User::factory()->create(['role' => User::ROLE_CASHIER]);
-        $customer = Customer::create(['name' => 'Pelanggan Tetap']);
         $product = $this->createProduct([
             'stock' => 10,
             'purchase_price' => 9000,
@@ -28,7 +26,6 @@ class SalesManagementTest extends TestCase
 
         $this->actingAs($cashier)
             ->post(route('sales.store'), [
-                'customer_id' => $customer->id,
                 'discount' => 2000,
                 'paid_amount' => 30000,
                 'payment_method' => 'cash',
@@ -68,7 +65,6 @@ class SalesManagementTest extends TestCase
 
         $this->actingAs($cashier)
             ->post(route('sales.store'), [
-                'customer_id' => null,
                 'discount' => 0,
                 'paid_amount' => 20000,
                 'payment_method' => 'cash',
@@ -82,7 +78,6 @@ class SalesManagementTest extends TestCase
 
         $this->actingAs($cashier)
             ->post(route('sales.store'), [
-                'customer_id' => null,
                 'discount' => 0,
                 'paid_amount' => 20000,
                 'payment_method' => 'cash',
@@ -102,7 +97,6 @@ class SalesManagementTest extends TestCase
 
         $this->actingAs($cashier)
             ->post(route('sales.store'), [
-                'customer_id' => null,
                 'discount' => 0,
                 'paid_amount' => 10000,
                 'payment_method' => 'cash',
@@ -123,7 +117,6 @@ class SalesManagementTest extends TestCase
 
         $this->actingAs($cashier)
             ->post(route('sales.store'), [
-                'customer_id' => null,
                 'discount' => 1000,
                 'paid_amount' => 0,
                 'payment_method' => 'qris',
@@ -190,53 +183,9 @@ class SalesManagementTest extends TestCase
         $this->actingAs($employee)->get(route('sales.index'))->assertForbidden();
     }
 
-    public function test_super_admin_can_cancel_sale_and_restore_stock(): void
-    {
-        $cashier = User::factory()->create(['role' => User::ROLE_CASHIER]);
-        $superAdmin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN]);
-        $product = $this->createProduct(['stock' => 10]);
-
-        $this->actingAs($cashier)->post(route('sales.store'), [
-            'customer_id' => null,
-            'discount' => 0,
-            'paid_amount' => 40000,
-            'payment_method' => 'cash',
-            'items' => [
-                ['product_id' => $product->id, 'quantity' => 3, 'discount' => 0],
-            ],
-        ]);
-
-        $sale = Sale::firstOrFail();
-        $this->assertSame(7.0, (float) $product->fresh()->stock);
-
-        $this->actingAs($superAdmin)
-            ->post(route('sales.cancel', $sale))
-            ->assertRedirect(route('sales.show', $sale));
-
-        $this->assertSame('cancelled', $sale->fresh()->status);
-        $this->assertSame(10.0, (float) $product->fresh()->stock);
-        $this->assertDatabaseHas('stock_movements', [
-            'product_id' => $product->id,
-            'type' => 'cancel_sale',
-            'reference_type' => 'sales',
-            'reference_id' => $sale->id,
-        ]);
-    }
-
-    public function test_cashier_can_not_cancel_sale(): void
-    {
-        $cashier = User::factory()->create(['role' => User::ROLE_CASHIER]);
-        $sale = $this->createManualSale($cashier);
-
-        $this->actingAs($cashier)
-            ->post(route('sales.cancel', $sale))
-            ->assertForbidden();
-    }
-
     private function createManualSale(User $user): Sale
     {
         return Sale::create([
-            'customer_id' => null,
             'user_id' => $user->id,
             'sale_code' => 'SAL-TEST-'.fake()->unique()->numerify('####'),
             'sale_date' => now(),

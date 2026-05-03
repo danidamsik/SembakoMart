@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SaleRequest;
-use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Support\ActivityLogger;
@@ -21,9 +20,7 @@ class SaleController extends Controller
 {
     public function pos(Request $request): Response
     {
-        return Inertia::render('Pos/Index', [
-            'customers' => Customer::orderBy('name')->get(['id', 'name', 'phone']),
-        ]);
+        return Inertia::render('Pos/Index');
     }
 
     public function products(Request $request): JsonResponse
@@ -126,7 +123,6 @@ class SaleController extends Controller
             );
 
             $sale = Sale::create([
-                'customer_id' => $data['customer_id'] ?? null,
                 'user_id' => $request->user()->id,
                 'sale_code' => $this->generateCode(),
                 'sale_date' => now(),
@@ -178,10 +174,9 @@ class SaleController extends Controller
     public function index(Request $request): Response
     {
         $query = Sale::query()
-            ->with(['customer:id,name', 'user:id,name'])
+            ->with('user:id,name')
             ->withCount('items')
             ->when(! $request->user()->isSuperAdmin(), fn ($query) => $query->where('user_id', $request->user()->id))
-            ->when($request->status, fn ($query, $status) => $query->where('status', $status))
             ->when($request->payment_method, fn ($query, $method) => $query->where('payment_method', $method))
             ->when($request->date_from, fn ($query, $date) => $query->whereDate('sale_date', '>=', $date))
             ->when($request->date_to, fn ($query, $date) => $query->whereDate('sale_date', '<=', $date))
@@ -190,8 +185,7 @@ class SaleController extends Controller
 
         return Inertia::render('Sales/Index', [
             'sales' => $query->paginate(20)->withQueryString()->through(fn (Sale $sale): array => $this->serializeSale($sale)),
-            'filters' => $request->only(['status', 'payment_method', 'date_from', 'date_to']),
-            'canCancel' => $request->user()->can('cancel-sales'),
+            'filters' => $request->only(['payment_method', 'date_from', 'date_to']),
         ]);
     }
 
@@ -201,63 +195,11 @@ class SaleController extends Controller
             abort(403);
         }
 
-        $sale->load(['customer:id,name,phone', 'user:id,name', 'items.product:id,code,name,unit_id', 'items.product.unit:id,symbol']);
+        $sale->load(['user:id,name', 'items.product:id,code,name,unit_id', 'items.product.unit:id,symbol']);
 
         return Inertia::render('Sales/Show', [
             'sale' => $this->serializeSale($sale, true),
-            'canCancel' => request()->user()->can('cancel-sales') && $sale->status !== 'cancelled',
         ]);
-    }
-
-    public function cancel(Sale $sale): RedirectResponse
-    {
-        abort_unless(request()->user()->can('cancel-sales'), 403);
-
-        $sale = DB::transaction(function () use ($sale): Sale {
-            $sale = Sale::whereKey($sale->id)->lockForUpdate()->firstOrFail();
-
-            if ($sale->status === 'cancelled') {
-                throw ValidationException::withMessages([
-                    'sale' => 'Penjualan sudah dibatalkan.',
-                ]);
-            }
-
-            $sale->load('items');
-
-            foreach ($sale->items as $item) {
-                $product = Product::whereKey($item->product_id)->lockForUpdate()->firstOrFail();
-                $stockBefore = (float) $product->stock;
-                $quantity = (float) $item->quantity;
-                $stockAfter = $stockBefore + $quantity;
-
-                $product->update(['stock' => $stockAfter]);
-
-                $product->stockMovements()->create([
-                    'user_id' => request()->user()->id,
-                    'type' => 'cancel_sale',
-                    'reference_type' => 'sales',
-                    'reference_id' => $sale->id,
-                    'quantity_in' => $quantity,
-                    'quantity_out' => 0,
-                    'stock_before' => $stockBefore,
-                    'stock_after' => $stockAfter,
-                    'notes' => 'Pembatalan penjualan '.$sale->sale_code,
-                ]);
-            }
-
-            $sale->update(['status' => 'cancelled']);
-
-            return $sale;
-        });
-
-        ActivityLogger::log(request(), 'cancel_sale', 'sales', 'Penjualan dibatalkan.', 'sales', $sale->id, [
-            'sale_code' => $sale->sale_code,
-            'total_amount' => (float) $sale->total_amount,
-            'payment_method' => $sale->payment_method,
-            'items_count' => $sale->items()->count(),
-        ]);
-
-        return redirect()->route('sales.show', $sale)->with('success', 'Penjualan berhasil dibatalkan.');
     }
 
     private function serializeSale(Sale $sale, bool $withItems = false): array
@@ -266,7 +208,6 @@ class SaleController extends Controller
             'id' => $sale->id,
             'sale_code' => $sale->sale_code,
             'sale_date' => optional($sale->sale_date)->timezone(config('app.timezone'))->format('d M Y H:i'),
-            'customer' => $sale->customer?->name ?? 'Umum',
             'user' => $sale->user?->name ?? '-',
             'subtotal' => (float) $sale->subtotal,
             'discount' => (float) $sale->discount,

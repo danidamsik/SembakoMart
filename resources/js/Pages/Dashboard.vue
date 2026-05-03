@@ -1,6 +1,7 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Head } from '@inertiajs/vue3';
+import { Chart, registerables } from 'chart.js';
 import {
     BarChart3,
     Boxes,
@@ -16,6 +17,8 @@ import DataTable from '@/Components/DataTable.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import LoadingState from '@/Components/LoadingState.vue';
 
+Chart.register(...registerables);
+
 const props = defineProps({
     dashboard: {
         type: Object,
@@ -24,12 +27,8 @@ const props = defineProps({
 });
 
 const loadingSummary = ref(true);
-
-onMounted(() => {
-    window.requestAnimationFrame(() => {
-        loadingSummary.value = false;
-    });
-});
+const chartCanvas = ref(null);
+const chartInstance = ref(null);
 
 const icons = {
     products: Package,
@@ -58,11 +57,6 @@ const transactionColumns = [
     { key: 'status', label: 'Status' },
 ];
 
-const maxChartValue = computed(() => Math.max(
-    1,
-    ...props.dashboard.chart.flatMap((item) => [Number(item.sales), Number(item.purchases)]),
-));
-
 const formatNumber = (value) => new Intl.NumberFormat('id-ID').format(Number(value ?? 0));
 
 const formatCurrency = (value) => new Intl.NumberFormat('id-ID', {
@@ -74,6 +68,154 @@ const formatCurrency = (value) => new Intl.NumberFormat('id-ID', {
 const formatValue = (card) => card.format === 'currency'
     ? formatCurrency(card.value)
     : formatNumber(card.value);
+
+const formatCompactCurrency = (value) => {
+    const amount = Number(value ?? 0);
+
+    if (amount === 0) {
+        return 'Rp 0';
+    }
+
+    return `Rp ${new Intl.NumberFormat('id-ID', {
+        notation: 'compact',
+        maximumFractionDigits: 1,
+    }).format(amount)}`;
+};
+
+const chartData = computed(() => ({
+    labels: props.dashboard.chart.map((item) => item.label),
+    sales: props.dashboard.chart.map((item) => Number(item.sales ?? 0)),
+    purchases: props.dashboard.chart.map((item) => Number(item.purchases ?? 0)),
+}));
+
+const renderChart = async () => {
+    await nextTick();
+
+    chartInstance.value?.destroy();
+    chartInstance.value = null;
+
+    if (!chartCanvas.value || !props.dashboard.chart.length) {
+        return;
+    }
+
+    chartInstance.value = new Chart(chartCanvas.value, {
+        type: 'line',
+        data: {
+            labels: chartData.value.labels,
+            datasets: [
+                {
+                    label: 'Penjualan',
+                    data: chartData.value.sales,
+                    borderColor: '#047857',
+                    backgroundColor: 'rgba(4, 120, 87, 0.14)',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderColor: '#047857',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 5,
+                    fill: true,
+                    tension: 0.38,
+                },
+                {
+                    label: 'Pembelian',
+                    data: chartData.value.purchases,
+                    borderColor: '#d97706',
+                    backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderColor: '#d97706',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 5,
+                    fill: true,
+                    tension: 0.38,
+                },
+            ],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                intersect: false,
+                mode: 'index',
+            },
+            plugins: {
+                legend: {
+                    align: 'end',
+                    labels: {
+                        boxHeight: 8,
+                        boxWidth: 22,
+                        color: '#475569',
+                        font: {
+                            family: 'Inter, ui-sans-serif, system-ui, sans-serif',
+                            size: 12,
+                            weight: 700,
+                        },
+                        useBorderRadius: true,
+                    },
+                },
+                tooltip: {
+                    backgroundColor: '#0f172a',
+                    borderColor: 'rgba(148, 163, 184, 0.25)',
+                    borderWidth: 1,
+                    displayColors: true,
+                    padding: 12,
+                    callbacks: {
+                        label: (context) => `${context.dataset.label}: ${formatCurrency(context.parsed.y)}`,
+                    },
+                },
+            },
+            scales: {
+                x: {
+                    border: {
+                        display: false,
+                    },
+                    grid: {
+                        display: false,
+                    },
+                    ticks: {
+                        color: '#64748b',
+                        font: {
+                            size: 12,
+                            weight: 600,
+                        },
+                    },
+                },
+                y: {
+                    beginAtZero: true,
+                    border: {
+                        display: false,
+                    },
+                    grid: {
+                        color: 'rgba(148, 163, 184, 0.18)',
+                    },
+                    ticks: {
+                        color: '#64748b',
+                        maxTicksLimit: 5,
+                        callback: (value) => formatCompactCurrency(value),
+                    },
+                },
+            },
+        },
+    });
+};
+
+onMounted(() => {
+    window.requestAnimationFrame(() => {
+        loadingSummary.value = false;
+    });
+
+    renderChart();
+});
+
+watch(() => props.dashboard.chart, () => {
+    renderChart();
+}, { deep: true });
+
+onBeforeUnmount(() => {
+    chartInstance.value?.destroy();
+});
 </script>
 
 <template>
@@ -89,99 +231,90 @@ const formatValue = (card) => card.format === 'currency'
             <div
                 v-for="card in dashboard.summary"
                 :key="card.key"
-                class="rounded-md border border-slate-200 bg-white p-5 shadow-sm"
+                class="rounded-md border border-slate-200 bg-white p-5 shadow-sm transition hover:border-slate-300"
             >
                 <div class="flex items-start justify-between gap-4">
-                    <div>
+                    <div class="min-w-0">
                         <p class="text-sm font-semibold text-slate-500">{{ card.label }}</p>
-                        <p class="mt-2 text-2xl font-bold tabular-nums text-slate-900">{{ formatValue(card) }}</p>
+                        <p class="mt-2 truncate text-2xl font-bold tabular-nums text-slate-900">{{ formatValue(card) }}</p>
                         <p class="mt-1 text-xs text-slate-500">{{ card.meta }}</p>
                     </div>
-                    <div class="rounded-md bg-primary-50 p-2 text-primary-700">
+                    <div class="shrink-0 rounded-md bg-primary-50 p-2 text-primary-700">
                         <component :is="icons[card.key] ?? BarChart3" class="h-5 w-5" aria-hidden="true" />
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="mt-6 grid gap-6 xl:grid-cols-[1fr_minmax(0,400px)]">
-            <section class="min-w-0">
-                <div class="mb-3 flex items-center justify-between">
-                    <h2 class="text-lg font-bold text-slate-900">Produk Perlu Perhatian</h2>
-                    <Badge variant="low-stock">{{ dashboard.lowStockProducts.length }} item</Badge>
+        <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+            <section v-if="dashboard.chart.length" class="min-w-0 rounded-md border border-slate-200 bg-white p-5 shadow-sm">
+                <div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Tren Penjualan & Pembelian</h2>
+                        <p class="text-sm text-slate-500">Perbandingan nominal 6 bulan terakhir.</p>
+                    </div>
+                    <Badge variant="super-admin">6 Bulan</Badge>
                 </div>
-
-                <DataTable
-                    v-if="dashboard.lowStockProducts.length"
-                    :columns="lowStockColumns"
-                    :rows="dashboard.lowStockProducts"
-                >
-                    <template #cell-stock="{ row }">
-                        {{ formatNumber(row.stock) }} {{ row.unit }}
-                    </template>
-                    <template #cell-status="{ value }">
-                        <Badge :variant="value === 'Habis' ? 'out' : 'low-stock'">{{ value }}</Badge>
-                    </template>
-                </DataTable>
-
-                <EmptyState
-                    v-else
-                    title="Stok masih aman"
-                    description="Produk stok menipis akan muncul di sini."
-                >
-                    <template #icon>
-                        <Boxes class="h-5 w-5" aria-hidden="true" />
-                    </template>
-                </EmptyState>
+                <div class="h-72 min-w-0 sm:h-80">
+                    <canvas ref="chartCanvas" aria-label="Grafik tren penjualan dan pembelian" role="img" />
+                </div>
             </section>
 
-            <aside class="min-w-0 space-y-6">
-                <section v-if="dashboard.chart.length">
-                    <h2 class="mb-3 text-lg font-bold text-slate-900">Grafik Ringkas</h2>
-                    <div class="space-y-3 rounded-md border border-slate-200 bg-white p-4 shadow-sm">
-                        <div v-for="item in dashboard.chart" :key="item.label">
-                            <div class="mb-1 flex items-center justify-between text-xs font-semibold text-slate-500">
-                                <span>{{ item.label }}</span>
-                                <span>{{ formatCurrency(item.sales) }}</span>
-                            </div>
-                            <div class="grid h-3 grid-cols-1 gap-1 overflow-hidden rounded-full bg-slate-100">
-                                <div
-                                    class="rounded-full bg-primary-700"
-                                    :style="{ width: `${Math.max(2, (Number(item.sales) / maxChartValue) * 100)}%` }"
-                                />
-                            </div>
-                            <div class="mt-1 h-2 rounded-full bg-slate-100">
-                                <div
-                                    class="h-2 rounded-full bg-amber-500"
-                                    :style="{ width: `${Math.max(2, (Number(item.purchases) / maxChartValue) * 100)}%` }"
-                                />
-                            </div>
-                        </div>
-                    </div>
-                </section>
+            <section v-if="dashboard.recentTransactions.length" class="min-w-0">
+                <div class="mb-3 flex items-center justify-between">
+                    <h2 class="text-lg font-bold text-slate-900">Transaksi Terbaru</h2>
+                    <Badge variant="completed">{{ dashboard.recentTransactions.length }} item</Badge>
+                </div>
 
-                <section v-if="dashboard.recentTransactions.length">
-                    <h2 class="mb-3 text-lg font-bold text-slate-900">Transaksi Terbaru</h2>
-                    <DataTable :columns="transactionColumns" :rows="dashboard.recentTransactions" class="[&_th]:text-[11px] [&_td]:text-xs">
-                        <template #cell-total="{ value }">
-                            {{ formatCurrency(value) }}
-                        </template>
-                        <template #cell-status="{ value }">
-                            <Badge :variant="value">{{ value }}</Badge>
-                        </template>
-                    </DataTable>
-                </section>
-
-                <EmptyState
-                    v-else
-                    title="Belum ada transaksi terbaru"
-                    description="Transaksi akan tampil setelah penjualan dibuat."
-                >
-                    <template #icon>
-                        <ShoppingCart class="h-5 w-5" aria-hidden="true" />
+                <DataTable :columns="transactionColumns" :rows="dashboard.recentTransactions" class="[&_th]:text-[11px] [&_td]:text-xs">
+                    <template #cell-total="{ value }">
+                        {{ formatCurrency(value) }}
                     </template>
-                </EmptyState>
-            </aside>
+                    <template #cell-status="{ value }">
+                        <Badge :variant="value">{{ value }}</Badge>
+                    </template>
+                </DataTable>
+            </section>
+
+            <EmptyState
+                v-else
+                title="Belum ada transaksi terbaru"
+                description="Transaksi akan tampil setelah penjualan dibuat."
+            >
+                <template #icon>
+                    <ShoppingCart class="h-5 w-5" aria-hidden="true" />
+                </template>
+            </EmptyState>
         </div>
+
+        <section class="mt-6 min-w-0">
+            <div class="mb-3 flex items-center justify-between">
+                <h2 class="text-lg font-bold text-slate-900">Produk Perlu Perhatian</h2>
+                <Badge variant="low-stock">{{ dashboard.lowStockProducts.length }} item</Badge>
+            </div>
+
+            <DataTable
+                v-if="dashboard.lowStockProducts.length"
+                :columns="lowStockColumns"
+                :rows="dashboard.lowStockProducts"
+            >
+                <template #cell-stock="{ row }">
+                    {{ formatNumber(row.stock) }} {{ row.unit }}
+                </template>
+                <template #cell-status="{ value }">
+                    <Badge :variant="value === 'Habis' ? 'out' : 'low-stock'">{{ value }}</Badge>
+                </template>
+            </DataTable>
+
+            <EmptyState
+                v-else
+                title="Stok masih aman"
+                description="Produk stok menipis akan muncul di sini."
+            >
+                <template #icon>
+                    <Boxes class="h-5 w-5" aria-hidden="true" />
+                </template>
+            </EmptyState>
+        </section>
     </AuthenticatedLayout>
 </template>

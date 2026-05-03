@@ -19,7 +19,6 @@ class Product extends Model
         'selling_price',
         'stock',
         'low_stock_threshold',
-        'image_path',
         'is_active',
     ];
 

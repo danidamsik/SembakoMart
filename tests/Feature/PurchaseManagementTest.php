@@ -53,12 +53,12 @@ class PurchaseManagementTest extends TestCase
         ]);
     }
 
-    public function test_employee_can_create_draft_purchase_without_changing_stock(): void
+    public function test_cashier_can_create_draft_purchase_without_changing_stock(): void
     {
-        $employee = User::factory()->create(['role' => User::ROLE_EMPLOYEE]);
+        $cashier = User::factory()->create(['role' => User::ROLE_CASHIER]);
         $product = $this->createProduct(['stock' => 5]);
 
-        $this->actingAs($employee)
+        $this->actingAs($cashier)
             ->post(route('purchases.store'), [
                 'supplier_id' => null,
                 'purchase_date' => '2026-05-02',
@@ -76,7 +76,7 @@ class PurchaseManagementTest extends TestCase
         $this->assertSame(5.0, (float) $product->fresh()->stock);
         $this->assertDatabaseMissing('stock_movements', ['reference_id' => $purchase->id, 'reference_type' => 'purchases']);
 
-        $this->actingAs($employee)
+        $this->actingAs($cashier)
             ->get(route('purchases.drafts'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
@@ -86,22 +86,34 @@ class PurchaseManagementTest extends TestCase
             );
     }
 
-    public function test_employee_can_not_create_completed_purchase(): void
+    public function test_employee_can_not_access_purchase_drafts(): void
     {
         $employee = User::factory()->create(['role' => User::ROLE_EMPLOYEE]);
         $product = $this->createProduct(['stock' => 5]);
 
         $this->actingAs($employee)
+            ->get(route('purchases.index'))
+            ->assertForbidden();
+
+        $this->actingAs($employee)
+            ->get(route('purchases.drafts'))
+            ->assertForbidden();
+
+        $this->actingAs($employee)
+            ->get(route('purchases.create'))
+            ->assertForbidden();
+
+        $this->actingAs($employee)
             ->post(route('purchases.store'), [
                 'supplier_id' => null,
                 'purchase_date' => '2026-05-02',
-                'status' => 'completed',
+                'status' => 'draft',
                 'discount' => 0,
                 'items' => [
                     ['product_id' => $product->id, 'quantity' => 3, 'purchase_price' => 11000],
                 ],
             ])
-            ->assertSessionHasErrors('status');
+            ->assertForbidden();
 
         $this->assertDatabaseCount('purchases', 0);
         $this->assertSame(5.0, (float) $product->fresh()->stock);
@@ -127,44 +139,6 @@ class PurchaseManagementTest extends TestCase
         $this->assertDatabaseCount('purchases', 0);
     }
 
-    public function test_super_admin_can_cancel_completed_purchase_and_reverse_stock(): void
-    {
-        $superAdmin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN]);
-        $product = $this->createProduct(['stock' => 5]);
-        $purchase = $this->createCompletedPurchase($superAdmin, $product, 4);
-
-        $this->assertSame(9.0, (float) $product->fresh()->stock);
-
-        $this->actingAs($superAdmin)
-            ->post(route('purchases.cancel', $purchase))
-            ->assertRedirect(route('purchases.show', $purchase));
-
-        $this->assertSame('cancelled', $purchase->fresh()->status);
-        $this->assertSame(5.0, (float) $product->fresh()->stock);
-        $this->assertDatabaseHas('stock_movements', [
-            'product_id' => $product->id,
-            'type' => 'cancel_purchase',
-            'reference_type' => 'purchases',
-            'reference_id' => $purchase->id,
-        ]);
-    }
-
-    public function test_completed_purchase_cancellation_is_rejected_when_stock_is_not_enough(): void
-    {
-        $superAdmin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN]);
-        $product = $this->createProduct(['stock' => 1]);
-        $purchase = $this->createCompletedPurchase($superAdmin, $product, 4);
-
-        $product->update(['stock' => 2]);
-
-        $this->actingAs($superAdmin)
-            ->post(route('purchases.cancel', $purchase))
-            ->assertSessionHasErrors('purchase');
-
-        $this->assertSame('completed', $purchase->fresh()->status);
-        $this->assertSame(2.0, (float) $product->fresh()->stock);
-    }
-
     public function test_employee_can_not_view_other_users_purchase_detail(): void
     {
         $employee = User::factory()->create(['role' => User::ROLE_EMPLOYEE]);
@@ -175,21 +149,6 @@ class PurchaseManagementTest extends TestCase
         $this->actingAs($employee)
             ->get(route('purchases.show', $purchase))
             ->assertForbidden();
-    }
-
-    private function createCompletedPurchase(User $user, Product $product, float $quantity): Purchase
-    {
-        $this->actingAs($user)->post(route('purchases.store'), [
-            'supplier_id' => null,
-            'purchase_date' => '2026-05-02',
-            'status' => 'completed',
-            'discount' => 0,
-            'items' => [
-                ['product_id' => $product->id, 'quantity' => $quantity, 'purchase_price' => 10000],
-            ],
-        ]);
-
-        return Purchase::latest('id')->firstOrFail();
     }
 
     private function createDraftPurchase(User $user, Product $product): Purchase

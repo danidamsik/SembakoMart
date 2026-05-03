@@ -15,7 +15,6 @@ class SaleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'customer_id' => ['nullable', 'exists:customers,id'],
             'discount' => ['nullable', 'numeric', 'min:0'],
             'paid_amount' => ['required', 'numeric', 'min:0'],
             'payment_method' => ['required', Rule::in(['cash', 'transfer', 'qris', 'other'])],
@@ -30,7 +29,6 @@ class SaleRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'customer_id' => 'customer',
             'paid_amount' => 'jumlah bayar',
             'payment_method' => 'metode pembayaran',
             'items' => 'item penjualan',

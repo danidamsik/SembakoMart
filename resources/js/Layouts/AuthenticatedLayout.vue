@@ -39,6 +39,7 @@ defineProps({
 const page = usePage();
 const mobileOpen = ref(false);
 const userMenuOpen = ref(false);
+const expandedGroups = ref({});
 
 const user = computed(() => page.props.auth.user);
 
@@ -57,36 +58,50 @@ const roleBadge = {
 const menus = {
     super_admin: [
         { label: 'Dashboard', href: '/dashboard', icon: Home },
-        { label: 'Manajemen Pengguna', href: '/users', icon: Users },
-        { label: 'Produk', href: '/products', icon: Package },
-        { label: 'Kategori', href: '/categories', icon: Tags },
-        { label: 'Satuan', href: '/units', icon: Boxes },
-        { label: 'Supplier', href: '/suppliers', icon: Warehouse },
-        { label: 'Customer', href: '/customers', icon: Users },
-        { label: 'Pembelian', href: '/purchases', icon: ClipboardList },
-        { label: 'Penjualan', href: '/sales', icon: ShoppingCart },
-        { label: 'Stok', href: '/stock', icon: Boxes },
+        {
+            key: 'administration',
+            label: 'Administrasi',
+            icon: Settings,
+            children: [
+                { label: 'Manajemen Pengguna', href: '/users', icon: Users },
+                { label: 'Settings', href: '/settings', icon: Settings },
+            ],
+        },
+        {
+            key: 'master-data',
+            label: 'Master Data',
+            icon: Package,
+            children: [
+                { label: 'Produk & Stok', href: '/products', icon: Package },
+                { label: 'Kategori', href: '/categories', icon: Tags },
+                { label: 'Satuan', href: '/units', icon: Boxes },
+                { label: 'Supplier', href: '/suppliers', icon: Warehouse },
+            ],
+        },
+        {
+            key: 'transactions',
+            label: 'Transaksi',
+            icon: ShoppingCart,
+            children: [
+                { label: 'Pembelian', href: '/purchases', icon: ClipboardList },
+                { label: 'Penjualan', href: '/sales', icon: ShoppingCart },
+                { label: 'Pengeluaran', href: '/expenses', icon: Wallet },
+            ],
+        },
         { label: 'Riwayat Stok', href: '/stock/movements', icon: ClipboardList },
-        { label: 'Pengeluaran', href: '/expenses', icon: Wallet },
         { label: 'Laporan', href: '/reports', icon: BarChart3 },
-        { label: 'Settings', href: '/settings', icon: Settings },
     ],
     cashier: [
         { label: 'Dashboard', href: '/dashboard', icon: Home },
         { label: 'Kasir / Penjualan', href: '/pos', icon: ShoppingCart },
         { label: 'Riwayat Penjualan', href: '/sales', icon: Receipt },
-        { label: 'Produk', href: '/products', icon: Package },
-        { label: 'Stok', href: '/stock', icon: Boxes },
-        { label: 'Customer', href: '/customers', icon: Users },
+        { label: 'Produk & Stok', href: '/products', icon: Package },
         { label: 'Draft Pembelian', href: '/purchases/drafts', icon: ClipboardList },
         { label: 'Cetak Nota', href: '/receipts', icon: FileText },
     ],
     employee: [
         { label: 'Dashboard', href: '/dashboard', icon: Home },
-        { label: 'Produk', href: '/products', icon: Package },
-        { label: 'Stok', href: '/stock', icon: Boxes },
-        { label: 'Stok Menipis', href: '/stock/low', icon: Boxes },
-        { label: 'Draft Pembelian', href: '/purchases/drafts', icon: ClipboardList },
+        { label: 'Produk & Stok', href: '/products', icon: Package },
     ],
 };
 
@@ -99,8 +114,12 @@ const isActive = (href) => {
         return current === href;
     }
 
-    if (href === '/stock') {
-        return current === '/stock' || current === '/stock/adjustments/create';
+    if (href === '/products') {
+        return current === href || current.startsWith(`${href}/`) || current === '/stock/adjustments/create';
+    }
+
+    if (href === '/stock/movements') {
+        return current === href;
     }
 
     if (href === '/receipts') {
@@ -108,6 +127,19 @@ const isActive = (href) => {
     }
 
     return current === href || current.startsWith(`${href}/`);
+};
+
+const hasChildren = (item) => item.children?.length > 0;
+
+const isGroupActive = (item) => hasChildren(item) && item.children.some((child) => isActive(child.href));
+
+const isGroupOpen = (item) => !hasChildren(item) || (expandedGroups.value[item.key] ?? isGroupActive(item));
+
+const toggleGroup = (item) => {
+    expandedGroups.value = {
+        ...expandedGroups.value,
+        [item.key]: !isGroupOpen(item),
+    };
 };
 
 const logout = () => {
@@ -128,18 +160,48 @@ const logout = () => {
                         <X class="h-5 w-5" aria-hidden="true" />
                     </IconButton>
                 </div>
-                <nav class="flex-1 space-y-1 overflow-y-auto p-3">
-                    <Link
-                        v-for="item in navigation"
-                        :key="item.href"
-                        :href="item.href"
-                        class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold transition"
-                        :class="isActive(item.href) ? 'bg-primary-50 text-primary-800' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
-                        @click="mobileOpen = false"
-                    >
-                        <component :is="item.icon" class="h-5 w-5" aria-hidden="true" />
-                        {{ item.label }}
-                    </Link>
+                <nav class="flex-1 space-y-2 overflow-y-auto p-3">
+                    <div v-for="item in navigation" :key="item.key ?? item.href">
+                        <template v-if="hasChildren(item)">
+                            <button
+                                type="button"
+                                class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-bold transition"
+                                :class="isGroupActive(item) ? 'bg-primary-50 text-primary-800' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'"
+                                @click="toggleGroup(item)"
+                            >
+                                <component :is="item.icon" class="h-5 w-5" aria-hidden="true" />
+                                <span class="min-w-0 flex-1">{{ item.label }}</span>
+                                <ChevronDown
+                                    class="h-4 w-4 transition-transform"
+                                    :class="isGroupOpen(item) ? 'rotate-180' : ''"
+                                    aria-hidden="true"
+                                />
+                            </button>
+                            <div v-if="isGroupOpen(item)" class="mt-1 space-y-1 border-l border-slate-200 pl-4">
+                                <Link
+                                    v-for="child in item.children"
+                                    :key="child.href"
+                                    :href="child.href"
+                                    class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold transition"
+                                    :class="isActive(child.href) ? 'bg-primary-50 text-primary-800' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
+                                    @click="mobileOpen = false"
+                                >
+                                    <component :is="child.icon" class="h-4 w-4" aria-hidden="true" />
+                                    {{ child.label }}
+                                </Link>
+                            </div>
+                        </template>
+                        <Link
+                            v-else
+                            :href="item.href"
+                            class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold transition"
+                            :class="isActive(item.href) ? 'bg-primary-50 text-primary-800' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
+                            @click="mobileOpen = false"
+                        >
+                            <component :is="item.icon" class="h-5 w-5" aria-hidden="true" />
+                            {{ item.label }}
+                        </Link>
+                    </div>
                 </nav>
             </aside>
         </div>
@@ -154,34 +216,63 @@ const logout = () => {
                     </span>
                 </Link>
             </div>
-            <nav class="flex-1 space-y-1 overflow-y-auto p-4">
-                <Link
-                    v-for="item in navigation"
-                    :key="item.href"
-                    :href="item.href"
-                    class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold transition"
-                    :class="isActive(item.href) ? 'bg-primary-50 text-primary-800' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
-                >
-                    <component :is="item.icon" class="h-5 w-5" aria-hidden="true" />
-                    {{ item.label }}
-                </Link>
+            <nav class="flex-1 space-y-2 overflow-y-auto p-4">
+                <div v-for="item in navigation" :key="item.key ?? item.href">
+                    <template v-if="hasChildren(item)">
+                        <button
+                            type="button"
+                            class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-bold transition"
+                            :class="isGroupActive(item) ? 'bg-primary-50 text-primary-800' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'"
+                            @click="toggleGroup(item)"
+                        >
+                            <component :is="item.icon" class="h-5 w-5" aria-hidden="true" />
+                            <span class="min-w-0 flex-1">{{ item.label }}</span>
+                            <ChevronDown
+                                class="h-4 w-4 transition-transform"
+                                :class="isGroupOpen(item) ? 'rotate-180' : ''"
+                                aria-hidden="true"
+                            />
+                        </button>
+                        <div v-if="isGroupOpen(item)" class="mt-1 space-y-1 border-l border-slate-200 pl-4">
+                            <Link
+                                v-for="child in item.children"
+                                :key="child.href"
+                                :href="child.href"
+                                class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold transition"
+                                :class="isActive(child.href) ? 'bg-primary-50 text-primary-800' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
+                            >
+                                <component :is="child.icon" class="h-4 w-4" aria-hidden="true" />
+                                {{ child.label }}
+                            </Link>
+                        </div>
+                    </template>
+                    <Link
+                        v-else
+                        :href="item.href"
+                        class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold transition"
+                        :class="isActive(item.href) ? 'bg-primary-50 text-primary-800' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
+                    >
+                        <component :is="item.icon" class="h-5 w-5" aria-hidden="true" />
+                        {{ item.label }}
+                    </Link>
+                </div>
             </nav>
         </aside>
 
         <div class="lg:pl-72">
             <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-                <div class="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-                    <div class="flex items-center gap-3">
+                <div class="flex min-h-16 items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+                    <div class="flex min-w-0 items-start gap-3">
                         <IconButton label="Buka menu" variant="ghost" class="lg:hidden" @click="mobileOpen = true">
                             <Menu class="h-5 w-5" aria-hidden="true" />
                         </IconButton>
-                        <div>
-                            <p class="text-sm font-semibold text-slate-900">{{ title }}</p>
-                            <p class="hidden text-xs text-slate-500 sm:block">Asia/Makassar</p>
+                        <div class="min-w-0">
+                            <p class="truncate text-sm font-semibold text-slate-900">{{ title }}</p>
+                            <Breadcrumbs :items="breadcrumbs" compact class="mt-1" />
                         </div>
                     </div>
 
-                    <div class="relative">
+                    <div class="relative shrink-0">
                         <button
                             type="button"
                             class="flex items-center gap-3 rounded-md px-2 py-1.5 text-left transition hover:bg-slate-100 focus-ring"
@@ -214,15 +305,8 @@ const logout = () => {
 
             <main class="min-w-0 overflow-hidden px-4 py-6 sm:px-6 lg:px-8">
                 <div class="mx-auto max-w-7xl">
-                    <Breadcrumbs :items="breadcrumbs" />
-                    <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <h1 class="text-2xl font-bold text-slate-900">{{ title }}</h1>
-                            <p v-if="$slots.description" class="mt-1 text-sm text-slate-500">
-                                <slot name="description" />
-                            </p>
-                        </div>
-                        <div v-if="$slots.actions" class="flex flex-wrap gap-2">
+                    <div v-if="$slots.actions" class="mb-6 flex flex-wrap justify-end gap-2">
+                        <div class="flex flex-wrap gap-2">
                             <slot name="actions" />
                         </div>
                     </div>

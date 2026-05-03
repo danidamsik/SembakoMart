@@ -12,7 +12,6 @@ use App\Support\CodeGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,6 +29,14 @@ class ProductController extends Controller
             }))
             ->when($request->category_id, fn ($query, $categoryId) => $query->where('category_id', $categoryId))
             ->when($request->stock_status, function ($query, $status) {
+                if ($status === 'safe') {
+                    $query->whereColumn('stock', '>', 'low_stock_threshold');
+                }
+
+                if ($status === 'attention') {
+                    $query->whereColumn('stock', '<=', 'low_stock_threshold');
+                }
+
                 if ($status === 'low') {
                     $query->whereColumn('stock', '<=', 'low_stock_threshold')->where('stock', '>', 0);
                 }
@@ -38,7 +45,8 @@ class ProductController extends Controller
                     $query->where('stock', 0);
                 }
             })
-            ->latest();
+            ->orderBy('stock')
+            ->orderBy('name');
 
         return Inertia::render('Products/Index', [
             'products' => $query->paginate(20)->withQueryString()->through(fn (Product $product): array => $this->serializeProduct($product)),
@@ -63,13 +71,9 @@ class ProductController extends Controller
 
         $product = DB::transaction(function () use ($request, $data): Product {
             $initialStock = (float) $data['stock'];
-            $data['code'] = $data['code'] ?: $this->generateCode();
-
-            if ($request->hasFile('image')) {
-                $data['image_path'] = $request->file('image')->store('products');
+            if (blank($data['code'] ?? null)) {
+                $data['code'] = $this->generateCode();
             }
-
-            unset($data['image']);
 
             $product = Product::create($data);
 
@@ -115,19 +119,34 @@ class ProductController extends Controller
     public function update(ProductRequest $request, Product $product): RedirectResponse
     {
         $data = $request->validated();
-        $before = $product->only(['code', 'name', 'purchase_price', 'selling_price', 'low_stock_threshold', 'is_active']);
 
-        if ($request->hasFile('image')) {
-            if ($product->image_path) {
-                Storage::delete($product->image_path);
+        [$product, $before, $stockMovement] = DB::transaction(function () use ($request, $product, $data): array {
+            $lockedProduct = Product::whereKey($product->id)->lockForUpdate()->firstOrFail();
+            $before = $lockedProduct->only(['code', 'name', 'purchase_price', 'selling_price', 'stock', 'low_stock_threshold', 'is_active']);
+            $stockBefore = (float) $lockedProduct->stock;
+            $stockAfter = array_key_exists('stock', $data) ? (float) $data['stock'] : $stockBefore;
+
+            $lockedProduct->update($data);
+
+            $stockMovement = null;
+
+            if ($stockAfter !== $stockBefore) {
+                $stockMovement = StockMovement::create([
+                    'product_id' => $lockedProduct->id,
+                    'user_id' => $request->user()->id,
+                    'type' => 'adjustment',
+                    'reference_type' => 'product_update',
+                    'reference_id' => $lockedProduct->id,
+                    'quantity_in' => max($stockAfter - $stockBefore, 0),
+                    'quantity_out' => max($stockBefore - $stockAfter, 0),
+                    'stock_before' => $stockBefore,
+                    'stock_after' => $stockAfter,
+                    'notes' => 'Stok diperbarui dari form produk',
+                ]);
             }
 
-            $data['image_path'] = $request->file('image')->store('products');
-        }
-
-        unset($data['image'], $data['stock']);
-
-        $product->update($data);
+            return [$lockedProduct->refresh(), $before, $stockMovement];
+        });
 
         ActivityLogger::log($request, 'update_product', 'products', 'Produk diperbarui.', 'products', $product->id, [
             'before' => $before,
@@ -136,10 +155,21 @@ class ProductController extends Controller
                 'name' => $product->name,
                 'purchase_price' => (float) $product->purchase_price,
                 'selling_price' => (float) $product->selling_price,
+                'stock' => (float) $product->stock,
                 'low_stock_threshold' => (float) $product->low_stock_threshold,
                 'is_active' => (bool) $product->is_active,
             ],
         ]);
+
+        if ($stockMovement) {
+            ActivityLogger::log($request, 'change_product_stock', 'stock', 'Stok produk berubah dari form produk.', 'stock_movements', $stockMovement->id, [
+                'product_id' => $product->id,
+                'quantity_in' => (float) $stockMovement->quantity_in,
+                'quantity_out' => (float) $stockMovement->quantity_out,
+                'stock_before' => (float) $stockMovement->stock_before,
+                'stock_after' => (float) $stockMovement->stock_after,
+            ]);
+        }
 
         if ((float) $before['purchase_price'] !== (float) $product->purchase_price || (float) $before['selling_price'] !== (float) $product->selling_price) {
             ActivityLogger::log($request, 'change_product_price', 'products', 'Harga produk berubah.', 'products', $product->id, [
@@ -163,10 +193,6 @@ class ProductController extends Controller
     {
         if ($product->purchaseItems()->exists() || $product->saleItems()->exists() || $product->stockMovements()->exists()) {
             throw ValidationException::withMessages(['product' => 'Produk yang sudah terkait transaksi atau stock movement tidak dapat dihapus.']);
-        }
-
-        if ($product->image_path) {
-            Storage::delete($product->image_path);
         }
 
         ActivityLogger::log(request(), 'delete_product', 'products', 'Produk dihapus.', 'products', $product->id, [
@@ -196,7 +222,6 @@ class ProductController extends Controller
             'selling_price' => (float) $product->selling_price,
             'stock' => (float) $product->stock,
             'low_stock_threshold' => (float) $product->low_stock_threshold,
-            'image_path' => $product->image_path,
             'is_active' => $product->is_active,
             'stock_status' => $product->stock <= 0 ? 'Habis' : ($product->stock <= $product->low_stock_threshold ? 'Menipis' : 'Aman'),
             'can_delete' => (($product->purchase_items_count ?? 0) + ($product->sale_items_count ?? 0) + ($product->stock_movements_count ?? 0)) === 0,

@@ -80,10 +80,6 @@ const printReceipt = () => {
                         <span>Kasir</span>
                         <strong>{{ sale.user }}</strong>
                     </div>
-                    <div>
-                        <span>Customer</span>
-                        <strong>{{ sale.customer }}</strong>
-                    </div>
                 </div>
 
                 <table class="receipt-items">

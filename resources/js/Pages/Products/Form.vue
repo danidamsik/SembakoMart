@@ -29,7 +29,6 @@ const form = useForm({
     selling_price: props.product?.selling_price ?? 0,
     stock: props.product?.stock ?? 0,
     low_stock_threshold: props.product?.low_stock_threshold ?? 0,
-    image: null,
     is_active: props.product ? (props.product.is_active ? 1 : 0) : 1,
 });
 
@@ -42,7 +41,12 @@ const submit = () => {
                 onFinish: () => form.transform((data) => data),
             });
     } else {
-        form.post(route('products.store'), { forceFormData: true });
+        form
+            .transform(({ code, ...data }) => data)
+            .post(route('products.store'), {
+                forceFormData: true,
+                onFinish: () => form.transform((data) => data),
+            });
     }
 };
 </script>
@@ -54,7 +58,7 @@ const submit = () => {
         :title="title"
         :breadcrumbs="[
             { label: 'Dashboard', href: '/dashboard' },
-            { label: 'Produk', href: '/products' },
+            { label: 'Produk & Stok', href: '/products' },
             { label: title },
         ]"
     >
@@ -79,7 +83,7 @@ const submit = () => {
                         />
                     </FormField>
 
-                    <FormField id="code" label="Kode Produk" :error="form.errors.code" hint="Kosongkan untuk membuat kode otomatis.">
+                    <FormField v-if="isEdit" id="code" label="Kode Produk" :error="form.errors.code">
                         <TextInput id="code" v-model="form.code" class="block w-full" />
                     </FormField>
 
@@ -95,8 +99,8 @@ const submit = () => {
                         <CurrencyInput id="selling_price" v-model="form.selling_price" />
                     </FormField>
 
-                    <FormField id="stock" label="Stok" :error="form.errors.stock" :hint="isEdit ? 'Stok diubah melalui fitur penyesuaian stok.' : 'Stok awal akan dicatat sebagai stock movement jika lebih dari 0.'">
-                        <NumberInput id="stock" v-model="form.stock" :disabled="isEdit" />
+                    <FormField id="stock" label="Stok" :error="form.errors.stock" hint="Perubahan stok akan otomatis tercatat di riwayat stok.">
+                        <NumberInput id="stock" v-model="form.stock" />
                     </FormField>
 
                     <FormField id="low_stock_threshold" label="Batas Stok Minimum" :error="form.errors.low_stock_threshold">
@@ -111,16 +115,6 @@ const submit = () => {
                                 { value: 1, label: 'Active' },
                                 { value: 0, label: 'Inactive' },
                             ]"
-                        />
-                    </FormField>
-
-                    <FormField id="image" label="Gambar Produk" :error="form.errors.image" hint="Opsional. JPG, PNG, WEBP maksimal 2 MB.">
-                        <input
-                            id="image"
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            class="block w-full rounded-md border border-slate-300 text-sm text-slate-700 file:mr-4 file:border-0 file:bg-primary-700 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white"
-                            @change="form.image = $event.target.files[0]"
                         />
                     </FormField>
 

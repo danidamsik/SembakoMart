@@ -44,13 +44,14 @@ class FinalVerificationTest extends TestCase
             'purchase_items',
             'purchases',
             'products',
-            'customers',
             'suppliers',
             'units',
             'categories',
             'users',
         ] as $table) {
-            DB::table($table)->truncate();
+            if (Schema::hasTable($table)) {
+                DB::table($table)->truncate();
+            }
         }
 
         Schema::enableForeignKeyConstraints();
@@ -64,11 +65,11 @@ class FinalVerificationTest extends TestCase
         $this->assertSame(6, Category::count());
         $this->assertSame(8, Unit::count());
         $this->assertSame(4, Supplier::count());
-        $this->assertSame(4, \App\Models\Customer::count());
+        $this->assertFalse(Schema::hasTable('customers'));
         $this->assertSame(20, Product::count());
-        $this->assertSame(5, Purchase::count());
-        $this->assertSame(5, Sale::count());
-        $this->assertSame(44, StockMovement::count());
+        $this->assertSame(4, Purchase::count());
+        $this->assertSame(4, Sale::count());
+        $this->assertSame(34, StockMovement::count());
         $this->assertSame(5, Expense::count());
         $this->assertSame(11, Setting::count());
 
@@ -135,11 +136,11 @@ class FinalVerificationTest extends TestCase
         ], $lowStockNames);
 
         $this->actingAs($employee)
-            ->get(route('stock.low'))
+            ->get(route('products.index', ['stock_status' => 'attention']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Stock/Index')
-                ->where('lowOnly', true)
+                ->component('Products/Index')
+                ->where('filters.stock_status', 'attention')
                 ->has('products.data', 5)
             );
     }
@@ -156,8 +157,10 @@ class FinalVerificationTest extends TestCase
 
         $this->assertDatabaseHas('stock_movements', ['type' => 'purchase', 'reference_type' => 'purchases', 'reference_id' => 1]);
         $this->assertDatabaseHas('stock_movements', ['type' => 'sale', 'reference_type' => 'sales', 'reference_id' => 1]);
-        $this->assertDatabaseHas('stock_movements', ['type' => 'cancel_sale', 'reference_type' => 'sales', 'reference_id' => 4]);
-        $this->assertDatabaseHas('stock_movements', ['type' => 'cancel_purchase', 'reference_type' => 'purchases', 'reference_id' => 5]);
+        $this->assertDatabaseMissing('stock_movements', ['type' => 'cancel_sale']);
+        $this->assertDatabaseMissing('stock_movements', ['type' => 'cancel_purchase']);
+        $this->assertDatabaseMissing('sales', ['status' => 'cancelled']);
+        $this->assertDatabaseMissing('purchases', ['status' => 'cancelled']);
     }
 
     public function test_zero_stock_product_is_marked_unsellable_and_seeded_receipt_can_be_opened(): void

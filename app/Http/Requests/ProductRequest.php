@@ -26,7 +26,6 @@ class ProductRequest extends FormRequest
             'selling_price' => ['required', 'numeric', 'min:0'],
             'stock' => [$product ? 'sometimes' : 'required', 'numeric', 'min:0'],
             'low_stock_threshold' => ['required', 'numeric', 'min:0'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'is_active' => ['required', 'boolean'],
         ];
     }

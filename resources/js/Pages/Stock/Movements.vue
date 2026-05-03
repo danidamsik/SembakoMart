@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
-import { Plus, Search } from 'lucide-vue-next';
+import { Search } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AppButton from '@/Components/AppButton.vue';
 import Badge from '@/Components/Badge.vue';
@@ -16,7 +16,6 @@ const props = defineProps({
     movements: { type: Object, required: true },
     filters: { type: Object, default: () => ({}) },
     products: { type: Array, default: () => [] },
-    canAdjust: { type: Boolean, default: false },
 });
 
 const rows = computed(() => props.movements.data ?? []);
@@ -43,16 +42,12 @@ const typeLabels = {
     purchase: 'Pembelian',
     sale: 'Penjualan',
     adjustment: 'Adjustment',
-    cancel_purchase: 'Batal Pembelian',
-    cancel_sale: 'Batal Penjualan',
 };
 
 const typeVariants = {
     purchase: 'success',
     sale: 'danger',
     adjustment: 'draft',
-    cancel_purchase: 'neutral',
-    cancel_sale: 'neutral',
 };
 
 const formatNumber = (value) => new Intl.NumberFormat('id-ID').format(Number(value ?? 0));
@@ -74,7 +69,7 @@ const resetFilters = () => {
         title="Riwayat Stok"
         :breadcrumbs="[
             { label: 'Dashboard', href: '/dashboard' },
-            { label: 'Stok', href: '/stock' },
+            { label: 'Produk & Stok', href: '/products' },
             { label: 'Riwayat Stok' },
         ]"
     >
@@ -83,11 +78,7 @@ const resetFilters = () => {
         </template>
 
         <template #actions>
-            <AppButton href="/stock" variant="secondary">Stok Produk</AppButton>
-            <AppButton v-if="canAdjust" href="/stock/adjustments/create">
-                <Plus class="h-4 w-4" aria-hidden="true" />
-                Adjust Stok
-            </AppButton>
+            <AppButton href="/products" variant="secondary">Produk & Stok</AppButton>
         </template>
 
         <form class="mb-4 rounded-md border border-slate-200 bg-white p-4" @submit.prevent="applyFilters">

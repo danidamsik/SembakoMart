@@ -40,23 +40,26 @@ class AuthorizationTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_employee_can_create_draft_purchases_but_not_sales(): void
+    public function test_employee_can_not_create_draft_purchases_or_sales(): void
     {
         $user = User::factory()->create([
             'role' => User::ROLE_EMPLOYEE,
         ]);
 
-        $this->assertTrue(Gate::forUser($user)->allows('create-draft-purchases'));
+        $this->assertFalse(Gate::forUser($user)->allows('create-draft-purchases'));
+        $this->assertFalse(Gate::forUser($user)->allows('view-purchases'));
         $this->assertFalse(Gate::forUser($user)->allows('create-sales'));
     }
 
-    public function test_cashier_can_create_sales_but_not_manage_settings(): void
+    public function test_cashier_can_create_sales_and_draft_purchases_but_not_manage_settings(): void
     {
         $user = User::factory()->create([
             'role' => User::ROLE_CASHIER,
         ]);
 
         $this->assertTrue(Gate::forUser($user)->allows('create-sales'));
+        $this->assertTrue(Gate::forUser($user)->allows('create-draft-purchases'));
+        $this->assertTrue(Gate::forUser($user)->allows('view-purchases'));
         $this->assertFalse(Gate::forUser($user)->allows('manage-settings'));
     }
 

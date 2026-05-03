@@ -42,11 +42,10 @@ class ReportTest extends TestCase
             );
     }
 
-    public function test_sales_report_excludes_cancelled_transactions(): void
+    public function test_sales_report_shows_completed_transactions(): void
     {
         $superAdmin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN]);
         $completed = $this->createSale($superAdmin, 'completed', '2026-05-02');
-        $this->createSale($superAdmin, 'cancelled', '2026-05-02');
 
         $this->actingAs($superAdmin)
             ->get(route('reports.show', [
@@ -192,7 +191,6 @@ class ReportTest extends TestCase
     private function createSale(User $user, string $status, string $date, float $total = 12000, bool $withItem = true): Sale
     {
         $sale = Sale::create([
-            'customer_id' => null,
             'user_id' => $user->id,
             'sale_code' => 'SAL-TEST-'.fake()->unique()->numerify('####'),
             'sale_date' => $date.' 10:00:00',

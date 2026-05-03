@@ -40,7 +40,7 @@ const submit = () => {
         title="Adjust Stok"
         :breadcrumbs="[
             { label: 'Dashboard', href: '/dashboard' },
-            { label: 'Stok', href: '/stock' },
+            { label: 'Produk & Stok', href: '/products' },
             { label: 'Adjust Stok' },
         ]"
     >
@@ -88,7 +88,7 @@ const submit = () => {
                 </div>
 
                 <div class="flex justify-end gap-2">
-                    <AppButton href="/stock" variant="secondary">Batal</AppButton>
+                    <AppButton href="/products" variant="secondary">Batal</AppButton>
                     <AppButton type="submit" :loading="form.processing">Simpan Adjustment</AppButton>
                 </div>
             </form>

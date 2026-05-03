@@ -14,16 +14,11 @@ import SelectInput from '@/Components/SelectInput.vue';
 import TextInput from '@/Components/TextInput.vue';
 import TextareaInput from '@/Components/TextareaInput.vue';
 
-const props = defineProps({
-    customers: { type: Array, default: () => [] },
-});
-
 const search = ref('');
 const products = ref([]);
 const loadingProducts = ref(false);
 
 const form = useForm({
-    customer_id: '',
     discount: 0,
     paid_amount: 0,
     payment_method: 'cash',
@@ -123,16 +118,18 @@ const submit = () => {
             Buat transaksi penjualan completed. Stok dikurangi dan stock movement dicatat saat transaksi disimpan.
         </template>
 
-        <div class="grid gap-5 xl:grid-cols-[1fr_minmax(0,420px)]">
-            <div class="min-w-0 space-y-4">
+        <form class="space-y-5" @submit.prevent="submit">
+            <div class="grid gap-5 xl:grid-cols-[1fr_minmax(0,420px)]">
+                <div class="min-w-0 space-y-4">
                 <div class="rounded-md border border-slate-200 bg-white p-4">
                     <div class="relative">
                         <Search class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" aria-hidden="true" />
-                        <TextInput v-model="search" class="block w-full pl-9" placeholder="Cari kode atau nama produk" />
+                        <TextInput v-model="search" class="block w-full pl-9" placeholder="Cari kode atau nama produk" @keydown.enter.prevent />
                     </div>
                 </div>
 
-                <div class="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+                <div class="max-h-[calc(100vh-13rem)] overflow-y-auto pr-2 [scrollbar-gutter:stable]">
+                    <div class="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
                     <button
                         v-for="product in products"
                         :key="product.id"
@@ -153,6 +150,7 @@ const submit = () => {
                             <span class="text-slate-500">Stok {{ formatNumber(product.stock) }} {{ product.unit }}</span>
                         </div>
                     </button>
+                    </div>
                 </div>
 
                 <EmptyState
@@ -160,9 +158,9 @@ const submit = () => {
                     title="Produk tidak ditemukan"
                     description="Coba kata kunci lain atau cek status aktif produk."
                 />
-            </div>
+                </div>
 
-            <form class="space-y-4" @submit.prevent="submit">
+                <aside class="min-w-0">
                 <div class="rounded-md border border-slate-200 bg-white p-4 shadow-sm">
                     <div class="mb-4 flex items-center justify-between">
                         <h2 class="flex items-center gap-2 text-base font-bold text-slate-900">
@@ -172,7 +170,7 @@ const submit = () => {
                         <Badge>{{ form.items.length }} item</Badge>
                     </div>
 
-                    <div v-if="form.items.length" class="space-y-3">
+                    <div v-if="form.items.length" class="max-h-[28rem] space-y-3 overflow-y-auto pr-2 [scrollbar-gutter:stable]">
                         <div
                             v-for="(item, index) in form.items"
                             :key="item.product_id"
@@ -215,69 +213,64 @@ const submit = () => {
 
                     <p v-if="form.errors.items" class="mt-2 text-sm text-red-600">{{ form.errors.items }}</p>
                 </div>
+                </aside>
+            </div>
 
-                <div class="rounded-md border border-slate-200 bg-white p-4 shadow-sm">
-                    <div class="grid gap-4">
-                        <FormField id="customer_id" label="Customer" :error="form.errors.customer_id">
+            <div class="rounded-md border border-slate-200 bg-white p-4 shadow-sm">
+                <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
+                    <div class="grid gap-4 lg:grid-cols-2">
+                        <FormField id="payment_method" label="Pembayaran" :error="form.errors.payment_method">
                             <SelectInput
-                                id="customer_id"
-                                v-model="form.customer_id"
-                                :options="customers.map((customer) => ({ value: customer.id, label: customer.phone ? `${customer.name} - ${customer.phone}` : customer.name }))"
-                                placeholder="Umum"
+                                id="payment_method"
+                                v-model="form.payment_method"
+                                :options="[
+                                    { value: 'cash', label: 'Cash' },
+                                    { value: 'transfer', label: 'Transfer' },
+                                    { value: 'qris', label: 'QRIS' },
+                                    { value: 'other', label: 'Other' },
+                                ]"
                             />
                         </FormField>
 
-                        <div class="grid grid-cols-2 gap-3">
-                            <FormField id="discount" label="Diskon Transaksi" :error="form.errors.discount">
-                                <CurrencyInput id="discount" v-model="form.discount" />
-                            </FormField>
-                            <FormField id="payment_method" label="Pembayaran" :error="form.errors.payment_method">
-                                <SelectInput
-                                    id="payment_method"
-                                    v-model="form.payment_method"
-                                    :options="[
-                                        { value: 'cash', label: 'Cash' },
-                                        { value: 'transfer', label: 'Transfer' },
-                                        { value: 'qris', label: 'QRIS' },
-                                        { value: 'other', label: 'Other' },
-                                    ]"
-                                />
-                            </FormField>
-                        </div>
+                        <FormField id="discount" label="Diskon Transaksi" :error="form.errors.discount">
+                            <CurrencyInput id="discount" v-model="form.discount" />
+                        </FormField>
 
                         <FormField id="paid_amount" label="Jumlah Bayar" :error="form.errors.paid_amount">
                             <CurrencyInput id="paid_amount" v-model="form.paid_amount" :disabled="form.payment_method !== 'cash'" />
                         </FormField>
 
-                        <FormField id="notes" label="Catatan" :error="form.errors.notes">
+                        <FormField id="notes" label="Catatan" :error="form.errors.notes" class="lg:col-span-2">
                             <TextareaInput id="notes" v-model="form.notes" />
                         </FormField>
                     </div>
 
-                    <div class="mt-5 rounded-md bg-slate-50 p-4 text-sm">
-                        <div class="flex justify-between">
-                            <span class="text-slate-500">Subtotal</span>
-                            <span class="font-semibold text-slate-900">{{ formatCurrency(subtotal) }}</span>
+                    <div>
+                        <div class="rounded-md bg-slate-50 p-4 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Subtotal</span>
+                                <span class="font-semibold text-slate-900">{{ formatCurrency(subtotal) }}</span>
+                            </div>
+                            <div class="mt-2 flex justify-between">
+                                <span class="text-slate-500">Diskon</span>
+                                <span class="font-semibold text-slate-900">{{ formatCurrency(form.discount) }}</span>
+                            </div>
+                            <div class="mt-3 flex justify-between border-t border-slate-200 pt-3 text-base">
+                                <span class="font-bold text-slate-700">Total</span>
+                                <span class="font-bold text-slate-900">{{ formatCurrency(total) }}</span>
+                            </div>
+                            <div class="mt-2 flex justify-between">
+                                <span class="text-slate-500">Kembalian</span>
+                                <span class="font-semibold text-slate-900">{{ formatCurrency(changeAmount) }}</span>
+                            </div>
                         </div>
-                        <div class="mt-2 flex justify-between">
-                            <span class="text-slate-500">Diskon</span>
-                            <span class="font-semibold text-slate-900">{{ formatCurrency(form.discount) }}</span>
-                        </div>
-                        <div class="mt-3 flex justify-between border-t border-slate-200 pt-3 text-base">
-                            <span class="font-bold text-slate-700">Total</span>
-                            <span class="font-bold text-slate-900">{{ formatCurrency(total) }}</span>
-                        </div>
-                        <div class="mt-2 flex justify-between">
-                            <span class="text-slate-500">Kembalian</span>
-                            <span class="font-semibold text-slate-900">{{ formatCurrency(changeAmount) }}</span>
-                        </div>
-                    </div>
 
-                    <AppButton class="mt-4 w-full" type="submit" size="lg" :loading="form.processing" :disabled="!form.items.length">
-                        Simpan Penjualan
-                    </AppButton>
+                        <AppButton class="mt-4 w-full" type="submit" size="lg" :loading="form.processing" :disabled="!form.items.length">
+                            Simpan Penjualan
+                        </AppButton>
+                    </div>
                 </div>
-            </form>
-        </div>
+            </div>
+        </form>
     </AuthenticatedLayout>
 </template>

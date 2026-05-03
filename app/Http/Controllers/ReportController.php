@@ -120,7 +120,7 @@ class ReportController extends Controller
     private function salesDataset(array $filters, bool $paginated): array
     {
         $query = Sale::query()
-            ->with(['customer:id,name', 'user:id,name'])
+            ->with('user:id,name')
             ->withCount('items')
             ->where('status', 'completed')
             ->whereDate('sale_date', '>=', $filters['date_from'])
@@ -130,7 +130,6 @@ class ReportController extends Controller
         $rows = $this->collectRows($query, $paginated)->map(fn (Sale $sale): array => [
             'code' => $sale->sale_code,
             'date' => $sale->sale_date?->format('Y-m-d H:i'),
-            'customer' => $sale->customer?->name ?? 'Umum',
             'cashier' => $sale->user?->name ?? '-',
             'items' => (int) ($sale->items_count ?? 0),
             'total' => (float) $sale->total_amount,
@@ -139,7 +138,7 @@ class ReportController extends Controller
 
         return [
             'columns' => $this->columns([
-                'code' => 'Kode', 'date' => 'Tanggal', 'customer' => 'Customer', 'cashier' => 'Kasir',
+                'code' => 'Kode', 'date' => 'Tanggal', 'cashier' => 'Kasir',
                 'items' => 'Item', 'total' => 'Total', 'payment' => 'Bayar',
             ], ['items', 'total']),
             'rows' => $rows,
@@ -277,7 +276,7 @@ class ReportController extends Controller
     private function columnsFor(string $report): array
     {
         return match ($report) {
-            'sales' => $this->columns(['code' => 'Kode', 'date' => 'Tanggal', 'customer' => 'Customer', 'cashier' => 'Kasir', 'items' => 'Item', 'total' => 'Total', 'payment' => 'Bayar'], ['items', 'total']),
+            'sales' => $this->columns(['code' => 'Kode', 'date' => 'Tanggal', 'cashier' => 'Kasir', 'items' => 'Item', 'total' => 'Total', 'payment' => 'Bayar'], ['items', 'total']),
             'purchases' => $this->columns(['code' => 'Kode', 'date' => 'Tanggal', 'supplier' => 'Supplier', 'user' => 'User', 'items' => 'Item', 'total' => 'Total'], ['items', 'total']),
             'expenses' => $this->columns(['date' => 'Tanggal', 'category' => 'Kategori', 'description' => 'Deskripsi', 'user' => 'User', 'amount' => 'Nominal'], ['amount']),
             'profit' => $this->columns(['code' => 'Kode', 'product' => 'Produk', 'quantity' => 'Qty', 'revenue' => 'Penjualan', 'cost' => 'HPP', 'gross_profit' => 'Laba Kotor'], ['quantity', 'revenue', 'cost', 'gross_profit']),

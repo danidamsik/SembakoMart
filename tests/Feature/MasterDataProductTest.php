@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
-use App\Models\Customer;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\Unit;
@@ -26,7 +25,6 @@ class MasterDataProductTest extends TestCase
             ->post(route('products.store'), [
                 'category_id' => $category->id,
                 'unit_id' => $unit->id,
-                'code' => '',
                 'name' => 'Beras Premium',
                 'description' => 'Beras pulen kemasan 5kg.',
                 'purchase_price' => 60000,
@@ -99,7 +97,7 @@ class MasterDataProductTest extends TestCase
         $this->assertDatabaseHas('products', ['id' => $product->id]);
     }
 
-    public function test_cashier_can_view_products_and_create_simple_customer_but_can_not_manage_products(): void
+    public function test_cashier_can_view_products_but_can_not_manage_products(): void
     {
         $cashier = User::factory()->create(['role' => User::ROLE_CASHIER]);
         $this->createProduct();
@@ -115,19 +113,9 @@ class MasterDataProductTest extends TestCase
         $this->actingAs($cashier)
             ->get(route('products.create'))
             ->assertForbidden();
-
-        $this->actingAs($cashier)
-            ->post(route('customers.store'), [
-                'name' => 'Pelanggan Baru',
-                'phone' => '08123456789',
-                'address' => 'Jl. Pasar 1',
-            ])
-            ->assertRedirect(route('customers.index'));
-
-        $this->assertDatabaseHas('customers', ['name' => 'Pelanggan Baru']);
     }
 
-    public function test_employee_can_view_master_product_data_but_can_not_view_customers(): void
+    public function test_employee_can_view_read_only_master_product_data(): void
     {
         $employee = User::factory()->create(['role' => User::ROLE_EMPLOYEE]);
         $this->createProduct();
@@ -136,32 +124,6 @@ class MasterDataProductTest extends TestCase
         $this->actingAs($employee)->get(route('categories.index'))->assertOk();
         $this->actingAs($employee)->get(route('units.index'))->assertOk();
         $this->actingAs($employee)->get(route('suppliers.index'))->assertOk();
-        $this->actingAs($employee)->get(route('customers.index'))->assertForbidden();
-    }
-
-    public function test_customer_with_sales_can_not_be_deleted(): void
-    {
-        $superAdmin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN]);
-        $customer = Customer::create(['name' => 'Pelanggan Tetap']);
-
-        $customer->sales()->create([
-            'user_id' => $superAdmin->id,
-            'sale_code' => 'SALE-TEST-DELETE',
-            'sale_date' => now(),
-            'subtotal' => 10000,
-            'discount' => 0,
-            'total_amount' => 10000,
-            'paid_amount' => 10000,
-            'change_amount' => 0,
-            'payment_method' => 'cash',
-            'status' => 'completed',
-        ]);
-
-        $this->actingAs($superAdmin)
-            ->delete(route('customers.destroy', $customer))
-            ->assertSessionHasErrors('item');
-
-        $this->assertDatabaseHas('customers', ['id' => $customer->id]);
     }
 
     private function createProduct(array $overrides = []): Product
