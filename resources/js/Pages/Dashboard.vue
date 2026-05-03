@@ -104,8 +104,8 @@ const formatValue = (card) => card.format === 'currency'
             </div>
         </div>
 
-        <div class="mt-6 grid gap-6 xl:grid-cols-[1fr_380px]">
-            <section>
+        <div class="mt-6 grid gap-6 xl:grid-cols-[1fr_minmax(0,400px)]">
+            <section class="min-w-0">
                 <div class="mb-3 flex items-center justify-between">
                     <h2 class="text-lg font-bold text-slate-900">Produk Perlu Perhatian</h2>
                     <Badge variant="low-stock">{{ dashboard.lowStockProducts.length }} item</Badge>
@@ -135,7 +135,7 @@ const formatValue = (card) => card.format === 'currency'
                 </EmptyState>
             </section>
 
-            <aside class="space-y-6">
+            <aside class="min-w-0 space-y-6">
                 <section v-if="dashboard.chart.length">
                     <h2 class="mb-3 text-lg font-bold text-slate-900">Grafik Ringkas</h2>
                     <div class="space-y-3 rounded-md border border-slate-200 bg-white p-4 shadow-sm">
@@ -162,7 +162,7 @@ const formatValue = (card) => card.format === 'currency'
 
                 <section v-if="dashboard.recentTransactions.length">
                     <h2 class="mb-3 text-lg font-bold text-slate-900">Transaksi Terbaru</h2>
-                    <DataTable :columns="transactionColumns" :rows="dashboard.recentTransactions">
+                    <DataTable :columns="transactionColumns" :rows="dashboard.recentTransactions" class="[&_th]:text-[11px] [&_td]:text-xs">
                         <template #cell-total="{ value }">
                             {{ formatCurrency(value) }}
                         </template>

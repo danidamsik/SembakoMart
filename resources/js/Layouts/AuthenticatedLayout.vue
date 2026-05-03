@@ -212,7 +212,7 @@ const logout = () => {
                 </div>
             </header>
 
-            <main class="px-4 py-6 sm:px-6 lg:px-8">
+            <main class="min-w-0 overflow-hidden px-4 py-6 sm:px-6 lg:px-8">
                 <div class="mx-auto max-w-7xl">
                     <Breadcrumbs :items="breadcrumbs" />
                     <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">

@@ -123,8 +123,8 @@ const submit = () => {
             Buat transaksi penjualan completed. Stok dikurangi dan stock movement dicatat saat transaksi disimpan.
         </template>
 
-        <div class="grid gap-5 xl:grid-cols-[1fr_420px]">
-            <div class="space-y-4">
+        <div class="grid gap-5 xl:grid-cols-[1fr_minmax(0,420px)]">
+            <div class="min-w-0 space-y-4">
                 <div class="rounded-md border border-slate-200 bg-white p-4">
                     <div class="relative">
                         <Search class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" aria-hidden="true" />

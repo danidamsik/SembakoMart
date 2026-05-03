@@ -86,7 +86,7 @@ const destroyProduct = () => {
             </AppButton>
         </template>
 
-        <div class="mb-4 grid gap-3 rounded-md border border-slate-200 bg-white p-4 md:grid-cols-[1fr_220px_180px]">
+        <div class="mb-4 grid gap-3 rounded-md border border-slate-200 bg-white p-4 sm:grid-cols-2 md:grid-cols-[1fr_220px_180px]">
             <div class="relative">
                 <Search class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" aria-hidden="true" />
                 <TextInput v-model="filterForm.search" class="block w-full pl-9" placeholder="Cari kode atau nama produk" />

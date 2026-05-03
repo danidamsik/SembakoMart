@@ -107,7 +107,7 @@ const cancelSale = () => {
         </template>
 
         <form class="mb-4 rounded-md border border-slate-200 bg-white p-4" @submit.prevent="applyFilters">
-            <div class="grid gap-3 md:grid-cols-[170px_170px_170px_170px_auto] md:items-end">
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[170px_170px_170px_170px_auto] lg:items-end">
                 <FormField id="status" label="Status">
                     <SelectInput
                         id="status"

@@ -63,7 +63,7 @@ const resetFilters = () => {
         </template>
 
         <form class="mb-4 rounded-md border border-slate-200 bg-white p-4" @submit.prevent="applyFilters">
-            <div class="grid gap-3 md:grid-cols-[180px_180px_auto] md:items-end">
+            <div class="grid gap-3 sm:grid-cols-2 md:grid-cols-[180px_180px_auto] md:items-end">
                 <FormField id="date_from" label="Dari">
                     <DateInput id="date_from" v-model="filterForm.date_from" />
                 </FormField>

@@ -89,7 +89,7 @@ const destroyExpense = () => {
         </template>
 
         <form class="mb-4 rounded-md border border-slate-200 bg-white p-4" @submit.prevent="applyFilters">
-            <div class="grid gap-3 md:grid-cols-[1fr_180px_180px_auto] md:items-end">
+            <div class="grid gap-3 sm:grid-cols-2 md:grid-cols-[1fr_180px_180px_auto] md:items-end">
                 <FormField id="category" label="Kategori">
                     <SelectInput
                         id="category"

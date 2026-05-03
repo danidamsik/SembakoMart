@@ -129,7 +129,7 @@ const submit = () => {
                     <div
                         v-for="(item, index) in form.items"
                         :key="index"
-                        class="grid gap-3 rounded-md border border-slate-200 p-3 md:grid-cols-[1fr_140px_180px_44px] md:items-start"
+                        class="grid gap-3 rounded-md border border-slate-200 p-3 sm:grid-cols-2 lg:grid-cols-[1fr_140px_180px_44px] lg:items-start"
                     >
                         <FormField :id="`items_${index}_product_id`" label="Produk" :error="form.errors[`items.${index}.product_id`]">
                             <SelectInput
@@ -152,7 +152,7 @@ const submit = () => {
                             <CurrencyInput :id="`items_${index}_purchase_price`" v-model="item.purchase_price" />
                         </FormField>
 
-                        <div class="pt-6">
+                        <div class="lg:pt-6">
                             <IconButton label="Hapus item" variant="danger" :disabled="form.items.length === 1" @click="removeItem(index)">
                                 <Trash2 class="h-4 w-4" aria-hidden="true" />
                             </IconButton>

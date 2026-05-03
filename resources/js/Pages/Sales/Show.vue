@@ -88,7 +88,7 @@ const cancelSale = () => {
         </template>
 
         <div class="grid gap-4 lg:grid-cols-[1fr_320px]">
-            <div class="rounded-md border border-slate-200 bg-white p-6 shadow-sm">
+            <div class="min-w-0 rounded-md border border-slate-200 bg-white p-6 shadow-sm">
                 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <p class="text-sm text-slate-500">Customer</p>
