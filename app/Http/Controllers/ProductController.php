@@ -52,6 +52,7 @@ class ProductController extends Controller
             'products' => $query->paginate(20)->withQueryString()->through(fn (Product $product): array => $this->serializeProduct($product)),
             'filters' => $request->only(['search', 'category_id', 'stock_status']),
             'categories' => Category::orderBy('name')->get(['id', 'name']),
+            'units' => Unit::orderBy('name')->get(['id', 'name', 'symbol']),
             'canManage' => $request->user()->can('manage-products'),
         ]);
     }

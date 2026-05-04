@@ -27,7 +27,6 @@ const filterForm = ref({
     supplier_id: props.filters.supplier_id ?? '',
 });
 const exportLoading = ref('');
-const exportError = ref('');
 
 const currentRows = computed(() => props.rows ?? []);
 const summaryItems = computed(() => Object.entries(props.summary ?? {}).map(([key, value]) => ({
@@ -48,6 +47,32 @@ const formatValue = (key, value) => {
     return value ?? '-';
 };
 
+const notify = (type, message, title = '') => {
+    window.dispatchEvent(new CustomEvent('sembako:toast', {
+        detail: { type, title, message },
+    }));
+};
+
+const exportErrorMessage = async (error) => {
+    const data = error.response?.data;
+
+    if (data instanceof Blob) {
+        const text = await data.text();
+
+        if (!text) {
+            return 'Export gagal diproses.';
+        }
+
+        try {
+            return JSON.parse(text).message ?? text;
+        } catch {
+            return text;
+        }
+    }
+
+    return data?.message ?? error.message ?? 'Export gagal diproses.';
+};
+
 const applyFilters = () => {
     router.get(route('reports.show', props.report.key), filterForm.value, { preserveState: true, replace: true });
 };
@@ -59,7 +84,6 @@ const resetFilters = () => {
 
 const exportReport = async (format) => {
     exportLoading.value = format;
-    exportError.value = '';
 
     try {
         const response = await window.axios.get(route('reports.export', props.report.key), {
@@ -77,8 +101,9 @@ const exportReport = async (format) => {
         link.click();
         link.remove();
         window.URL.revokeObjectURL(url);
+        notify('success', `Laporan ${format.toUpperCase()} berhasil diunduh.`, 'Export berhasil');
     } catch (error) {
-        exportError.value = error.response?.data?.message ?? 'Export gagal diproses.';
+        notify('error', await exportErrorMessage(error), 'Export gagal');
     } finally {
         exportLoading.value = '';
     }
@@ -147,12 +172,6 @@ const exportReport = async (format) => {
             class="mb-4"
             title="Filter tanggal wajib diisi"
             message="Isi tanggal awal dan tanggal akhir sebelum menampilkan atau export laporan ini."
-        />
-        <ErrorState
-            v-if="exportError"
-            class="mb-4"
-            title="Export gagal"
-            :message="exportError"
         />
 
         <div v-if="summaryItems.length" class="mb-4 grid gap-3 md:grid-cols-3">

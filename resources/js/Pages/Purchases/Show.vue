@@ -42,7 +42,7 @@ const formatNumber = (value) => new Intl.NumberFormat('id-ID').format(Number(val
         :breadcrumbs="[
             { label: 'Dashboard', href: '/dashboard' },
             { label: 'Pembelian', href: '/purchases' },
-            { label: purchase.purchase_code },
+            { label: 'Detail' },
         ]"
     >
         <template #description>

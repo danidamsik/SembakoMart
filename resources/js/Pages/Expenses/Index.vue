@@ -10,8 +10,10 @@ import DeleteConfirmationModal from '@/Components/DeleteConfirmationModal.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import FormField from '@/Components/FormField.vue';
 import IconButton from '@/Components/IconButton.vue';
+import Modal from '@/Components/Modal.vue';
 import Pagination from '@/Components/Pagination.vue';
 import SelectInput from '@/Components/SelectInput.vue';
+import ExpenseForm from '@/Pages/Expenses/Partials/ExpenseForm.vue';
 
 const props = defineProps({
     expenses: { type: Object, required: true },
@@ -21,12 +23,26 @@ const props = defineProps({
 
 const rows = computed(() => props.expenses.data ?? []);
 const selectedExpense = ref(null);
+const editedExpense = ref(null);
+const expenseModalMode = ref(null);
 const deleteForm = useForm({});
 const filterForm = ref({
     category: props.filters.category ?? '',
     date_from: props.filters.date_from ?? '',
     date_to: props.filters.date_to ?? '',
 });
+const today = new Date().toISOString().slice(0, 10);
+
+const expenseFormData = (expense = null) => ({
+    expense_date: expense?.expense_date ?? today,
+    category: expense?.category ?? '',
+    description: expense?.description ?? '',
+    amount: expense?.amount ?? 0,
+});
+
+const expenseForm = useForm(expenseFormData());
+const isExpenseEdit = computed(() => expenseModalMode.value === 'edit');
+const expenseFormTitle = computed(() => `${isExpenseEdit.value ? 'Edit' : 'Tambah'} Pengeluaran`);
 
 const columns = [
     { key: 'expense_date', label: 'Tanggal' },
@@ -50,6 +66,44 @@ const applyFilters = () => {
 const resetFilters = () => {
     filterForm.value = { category: '', date_from: '', date_to: '' };
     router.get('/expenses', {}, { preserveState: true, replace: true });
+};
+
+const fillExpenseForm = (expense = null) => {
+    Object.entries(expenseFormData(expense)).forEach(([key, value]) => {
+        expenseForm[key] = value;
+    });
+    expenseForm.clearErrors();
+};
+
+const openCreateExpense = () => {
+    editedExpense.value = null;
+    fillExpenseForm();
+    expenseModalMode.value = 'create';
+};
+
+const openEditExpense = (expense) => {
+    editedExpense.value = expense;
+    fillExpenseForm(expense);
+    expenseModalMode.value = 'edit';
+};
+
+const closeExpenseModal = () => {
+    expenseModalMode.value = null;
+    editedExpense.value = null;
+    expenseForm.clearErrors();
+};
+
+const submitExpenseForm = () => {
+    const options = {
+        preserveScroll: true,
+        onSuccess: closeExpenseModal,
+    };
+
+    if (isExpenseEdit.value) {
+        expenseForm.put(route('expenses.update', editedExpense.value.id), options);
+    } else {
+        expenseForm.post(route('expenses.store'), options);
+    }
 };
 
 const confirmDelete = (expense) => {
@@ -82,7 +136,7 @@ const destroyExpense = () => {
         </template>
 
         <template #actions>
-            <AppButton href="/expenses/create">
+            <AppButton @click="openCreateExpense">
                 <Plus class="h-4 w-4" aria-hidden="true" />
                 Tambah Pengeluaran
             </AppButton>
@@ -121,7 +175,7 @@ const destroyExpense = () => {
             <template #cell-amount="{ value }">{{ formatCurrency(value) }}</template>
             <template #cell-actions="{ row }">
                 <div class="flex justify-end gap-2">
-                    <IconButton :href="route('expenses.edit', row.id)" label="Edit pengeluaran">
+                    <IconButton label="Edit pengeluaran" @click="openEditExpense(row)">
                         <Edit class="h-4 w-4" aria-hidden="true" />
                     </IconButton>
                     <IconButton label="Hapus pengeluaran" variant="danger" @click="confirmDelete(row)">
@@ -136,7 +190,7 @@ const destroyExpense = () => {
             title="Belum ada pengeluaran"
             description="Data pengeluaran akan tampil setelah dibuat."
             action-label="Tambah Pengeluaran"
-            action-href="/expenses/create"
+            @action="openCreateExpense"
         />
 
         <div class="mt-4">
@@ -151,5 +205,19 @@ const destroyExpense = () => {
             @close="selectedExpense = null"
             @confirm="destroyExpense"
         />
+
+        <Modal :show="Boolean(expenseModalMode)" max-width="lg" @close="closeExpenseModal">
+            <div class="border-b border-slate-200 px-6 py-4">
+                <h2 class="text-lg font-bold text-slate-900">{{ expenseFormTitle }}</h2>
+            </div>
+            <div class="px-6 py-5">
+                <ExpenseForm
+                    :form="expenseForm"
+                    :submit-label="isExpenseEdit ? 'Simpan Perubahan' : 'Simpan Pengeluaran'"
+                    @cancel="closeExpenseModal"
+                    @submit="submitExpenseForm"
+                />
+            </div>
+        </Modal>
     </AuthenticatedLayout>
 </template>

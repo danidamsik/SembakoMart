@@ -76,15 +76,6 @@ const updatePassword = () => {
 
             <div class="flex items-center gap-4">
                 <AppButton type="submit" :loading="form.processing">Simpan</AppButton>
-
-                <Transition
-                    enter-active-class="transition ease-in-out"
-                    enter-from-class="opacity-0"
-                    leave-active-class="transition ease-in-out"
-                    leave-to-class="opacity-0"
-                >
-                    <p v-if="form.recentlySuccessful" class="text-sm text-slate-500">Tersimpan.</p>
-                </Transition>
             </div>
         </form>
     </section>

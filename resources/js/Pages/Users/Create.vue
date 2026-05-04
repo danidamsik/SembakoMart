@@ -36,7 +36,7 @@ const submit = () => {
         ]"
     >
         <div class="rounded-md border border-slate-200 bg-white p-6 shadow-sm">
-            <UserForm :form="form" :roles="roles" submit-label="Simpan Pengguna" @submit="submit" />
+            <UserForm :form="form" :roles="roles" submit-label="Simpan Pengguna" cancel-href="/users" @submit="submit" />
         </div>
     </AuthenticatedLayout>
 </template>

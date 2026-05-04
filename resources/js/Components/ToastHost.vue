@@ -21,17 +21,39 @@ const classes = {
     info: 'border-blue-200 bg-blue-50 text-blue-800',
 };
 
+const flashTypes = {
+    success: 'success',
+    error: 'error',
+    warning: 'warning',
+    info: 'info',
+    status: 'success',
+};
+
+const statusMessages = {
+    'verification-link-sent': 'Link verifikasi baru sudah dikirim ke email Anda.',
+};
+
+const makeId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+
 const remove = (id) => {
     toasts.value = toasts.value.filter((toast) => toast.id !== id);
 };
 
 const add = (event) => {
+    const detail = event.detail ?? {};
+    const message = statusMessages[detail.message] ?? detail.message ?? detail.title ?? '';
+    const title = detail.title ?? '';
+
+    if (!message && !title) {
+        return;
+    }
+
     const toast = {
-        id: crypto.randomUUID(),
-        type: event.detail?.type ?? 'info',
-        title: event.detail?.title ?? '',
-        message: event.detail?.message ?? event.detail?.title ?? '',
-        duration: event.detail?.duration ?? 4000,
+        id: makeId(),
+        type: detail.type ?? 'info',
+        title,
+        message,
+        duration: detail.duration ?? 4000,
     };
 
     toasts.value.push(toast);
@@ -47,13 +69,11 @@ onUnmounted(() => window.removeEventListener('sembako:toast', add));
 watch(
     () => page.props.flash,
     (flash) => {
-        if (flash?.success) {
-            add({ detail: { type: 'success', message: flash.success } });
-        }
-
-        if (flash?.error) {
-            add({ detail: { type: 'error', message: flash.error } });
-        }
+        Object.entries(flashTypes).forEach(([key, type]) => {
+            if (flash?.[key]) {
+                add({ detail: { type, message: flash[key] } });
+            }
+        });
     },
     { deep: true, immediate: true },
 );

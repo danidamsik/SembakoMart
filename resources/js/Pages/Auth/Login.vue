@@ -11,9 +11,6 @@ defineProps({
     canResetPassword: {
         type: Boolean,
     },
-    status: {
-        type: String,
-    },
 });
 
 const form = useForm({
@@ -35,10 +32,6 @@ const submit = () => {
 
         <h2 class="mb-1 text-lg font-bold text-slate-900">Masuk ke akun</h2>
         <p class="mb-5 text-sm text-slate-500">Masukkan email dan password Anda.</p>
-
-        <div v-if="status" class="mb-4 rounded-md bg-green-50 px-3 py-2 text-sm font-medium text-green-700">
-            {{ status }}
-        </div>
 
         <form class="space-y-4" @submit.prevent="submit">
             <div>

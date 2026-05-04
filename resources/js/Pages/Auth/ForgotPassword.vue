@@ -6,12 +6,6 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 
-defineProps({
-    status: {
-        type: String,
-    },
-});
-
 const form = useForm({
     email: '',
 });
@@ -29,10 +23,6 @@ const submit = () => {
         <p class="mb-5 text-sm text-slate-500">
             Masukkan email Anda dan kami akan mengirim link untuk reset password.
         </p>
-
-        <div v-if="status" class="mb-4 rounded-md bg-green-50 px-3 py-2 text-sm font-medium text-green-700">
-            {{ status }}
-        </div>
 
         <form class="space-y-4" @submit.prevent="submit">
             <div>

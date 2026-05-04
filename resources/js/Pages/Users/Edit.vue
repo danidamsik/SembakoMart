@@ -45,6 +45,7 @@ const submit = () => {
                 :roles="roles"
                 submit-label="Simpan Perubahan"
                 :require-password="false"
+                cancel-href="/users"
                 @submit="submit"
             />
         </div>

@@ -9,9 +9,6 @@ defineProps({
     mustVerifyEmail: {
         type: Boolean,
     },
-    status: {
-        type: String,
-    },
 });
 </script>
 
@@ -33,7 +30,6 @@ defineProps({
             <div class="rounded-md border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
                 <UpdateProfileInformationForm
                     :must-verify-email="mustVerifyEmail"
-                    :status="status"
                     class="max-w-xl"
                 />
             </div>

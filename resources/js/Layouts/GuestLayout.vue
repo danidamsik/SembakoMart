@@ -1,5 +1,11 @@
+<script setup>
+import ToastHost from '@/Components/ToastHost.vue';
+</script>
+
 <template>
     <div class="min-h-screen bg-slate-50">
+        <ToastHost />
+
         <div class="grid min-h-screen lg:grid-cols-[1fr_440px]">
             <section class="hidden bg-primary-800 px-10 py-12 text-white lg:flex lg:flex-col lg:justify-between">
                 <div>

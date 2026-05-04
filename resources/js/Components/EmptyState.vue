@@ -1,7 +1,7 @@
 <script setup>
 import AppButton from '@/Components/AppButton.vue';
 
-defineProps({
+const props = defineProps({
     title: {
         type: String,
         default: 'Data belum tersedia',
@@ -19,6 +19,14 @@ defineProps({
         default: '',
     },
 });
+
+const emit = defineEmits(['action']);
+
+const runAction = () => {
+    if (! props.actionHref) {
+        emit('action');
+    }
+};
 </script>
 
 <template>
@@ -28,8 +36,8 @@ defineProps({
         </div>
         <h3 class="mt-4 text-base font-semibold text-slate-900">{{ title }}</h3>
         <p class="mx-auto mt-1 max-w-md text-sm text-slate-500">{{ description }}</p>
-        <div v-if="actionLabel && actionHref" class="mt-5">
-            <AppButton :href="actionHref">{{ actionLabel }}</AppButton>
+        <div v-if="actionLabel" class="mt-5">
+            <AppButton :href="actionHref || null" @click="runAction">{{ actionLabel }}</AppButton>
         </div>
     </div>
 </template>

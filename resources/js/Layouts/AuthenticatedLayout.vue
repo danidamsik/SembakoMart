@@ -268,7 +268,6 @@ const logout = () => {
                         </IconButton>
                         <div class="min-w-0">
                             <p class="truncate text-sm font-semibold text-slate-900">{{ title }}</p>
-                            <Breadcrumbs :items="breadcrumbs" compact class="mt-1" />
                         </div>
                     </div>
 
@@ -305,6 +304,8 @@ const logout = () => {
 
             <main class="min-w-0 overflow-hidden px-4 py-6 sm:px-6 lg:px-8">
                 <div class="mx-auto max-w-7xl">
+                    <Breadcrumbs :items="breadcrumbs" class="mb-4" />
+
                     <div v-if="$slots.actions" class="mb-6 flex flex-wrap justify-end gap-2">
                         <div class="flex flex-wrap gap-2">
                             <slot name="actions" />

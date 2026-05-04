@@ -3,7 +3,6 @@ import AppButton from '@/Components/AppButton.vue';
 import FormField from '@/Components/FormField.vue';
 import SelectInput from '@/Components/SelectInput.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { Link } from '@inertiajs/vue3';
 
 defineProps({
     form: {
@@ -22,9 +21,13 @@ defineProps({
         type: Boolean,
         default: true,
     },
+    cancelHref: {
+        type: String,
+        default: '',
+    },
 });
 
-defineEmits(['submit']);
+defineEmits(['submit', 'cancel']);
 
 const roleOptions = (roles) => Object.entries(roles).map(([value, label]) => ({ value, label }));
 </script>
@@ -92,7 +95,7 @@ const roleOptions = (roles) => Object.entries(roles).map(([value, label]) => ({ 
         </div>
 
         <div class="flex justify-end gap-2">
-            <AppButton variant="secondary" href="/users">Batal</AppButton>
+            <AppButton type="button" variant="secondary" :href="cancelHref || null" @click="$emit('cancel')">Batal</AppButton>
             <AppButton type="submit" :loading="form.processing">{{ submitLabel }}</AppButton>
         </div>
     </form>

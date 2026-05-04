@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { Edit, Plus, Trash2, Users } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AppButton from '@/Components/AppButton.vue';
@@ -9,17 +9,38 @@ import DataTable from '@/Components/DataTable.vue';
 import DeleteConfirmationModal from '@/Components/DeleteConfirmationModal.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import IconButton from '@/Components/IconButton.vue';
+import Modal from '@/Components/Modal.vue';
 import Pagination from '@/Components/Pagination.vue';
+import UserForm from '@/Pages/Users/Partials/UserForm.vue';
 
 const props = defineProps({
     users: {
         type: Object,
         required: true,
     },
+    roles: {
+        type: Object,
+        required: true,
+    },
 });
 
 const selectedUser = ref(null);
+const editedUser = ref(null);
+const userModalMode = ref(null);
 const deleteForm = useForm({});
+
+const userFormData = (user = null) => ({
+    name: user?.name ?? '',
+    email: user?.email ?? '',
+    role: user?.role ?? 'employee',
+    is_active: user ? (user.is_active ? 1 : 0) : 1,
+    password: '',
+    password_confirmation: '',
+});
+
+const userForm = useForm(userFormData());
+const isUserEdit = computed(() => userModalMode.value === 'edit');
+const userFormTitle = computed(() => `${isUserEdit.value ? 'Edit' : 'Tambah'} Pengguna`);
 
 const columns = [
     { key: 'name', label: 'Nama' },
@@ -31,6 +52,44 @@ const columns = [
 ];
 
 const rows = computed(() => props.users.data ?? []);
+
+const fillUserForm = (user = null) => {
+    Object.entries(userFormData(user)).forEach(([key, value]) => {
+        userForm[key] = value;
+    });
+    userForm.clearErrors();
+};
+
+const openCreateUser = () => {
+    editedUser.value = null;
+    fillUserForm();
+    userModalMode.value = 'create';
+};
+
+const openEditUser = (user) => {
+    editedUser.value = user;
+    fillUserForm(user);
+    userModalMode.value = 'edit';
+};
+
+const closeUserModal = () => {
+    userModalMode.value = null;
+    editedUser.value = null;
+    userForm.clearErrors();
+};
+
+const submitUserForm = () => {
+    const options = {
+        preserveScroll: true,
+        onSuccess: closeUserModal,
+    };
+
+    if (isUserEdit.value) {
+        userForm.put(route('users.update', editedUser.value.id), options);
+    } else {
+        userForm.post(route('users.store'), options);
+    }
+};
 
 const confirmDelete = (user) => {
     selectedUser.value = user;
@@ -62,7 +121,7 @@ const destroyUser = () => {
         </template>
 
         <template #actions>
-            <AppButton href="/users/create">
+            <AppButton @click="openCreateUser">
                 <Plus class="h-4 w-4" aria-hidden="true" />
                 Tambah Pengguna
             </AppButton>
@@ -85,7 +144,7 @@ const destroyUser = () => {
 
             <template #cell-actions="{ row }">
                 <div class="flex justify-end gap-2">
-                    <IconButton :href="route('users.edit', row.id)" label="Edit pengguna">
+                    <IconButton label="Edit pengguna" @click="openEditUser(row)">
                         <Edit class="h-4 w-4" aria-hidden="true" />
                     </IconButton>
                     <IconButton label="Hapus pengguna" variant="danger" @click="confirmDelete(row)">
@@ -100,7 +159,7 @@ const destroyUser = () => {
             title="Belum ada pengguna"
             description="Buat akun internal untuk mulai membagi akses kerja."
             action-label="Tambah Pengguna"
-            action-href="/users/create"
+            @action="openCreateUser"
         >
             <template #icon>
                 <Users class="h-5 w-5" aria-hidden="true" />
@@ -119,5 +178,21 @@ const destroyUser = () => {
             @close="selectedUser = null"
             @confirm="destroyUser"
         />
+
+        <Modal :show="Boolean(userModalMode)" max-width="2xl" @close="closeUserModal">
+            <div class="border-b border-slate-200 px-6 py-4">
+                <h2 class="text-lg font-bold text-slate-900">{{ userFormTitle }}</h2>
+            </div>
+            <div class="px-6 py-5">
+                <UserForm
+                    :form="userForm"
+                    :roles="roles"
+                    :submit-label="isUserEdit ? 'Simpan Perubahan' : 'Simpan Pengguna'"
+                    :require-password="!isUserEdit"
+                    @cancel="closeUserModal"
+                    @submit="submitUserForm"
+                />
+            </div>
+        </Modal>
     </AuthenticatedLayout>
 </template>
