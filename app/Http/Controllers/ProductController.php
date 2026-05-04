@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\Unit;
 use App\Support\ActivityLogger;
+use App\Support\AppSettings;
 use App\Support\CodeGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,7 +50,7 @@ class ProductController extends Controller
             ->orderBy('name');
 
         return Inertia::render('Products/Index', [
-            'products' => $query->paginate(20)->withQueryString()->through(fn (Product $product): array => $this->serializeProduct($product)),
+            'products' => $query->paginate(AppSettings::tablePerPage())->withQueryString()->through(fn (Product $product): array => $this->serializeProduct($product)),
             'filters' => $request->only(['search', 'category_id', 'stock_status']),
             'categories' => Category::orderBy('name')->get(['id', 'name']),
             'units' => Unit::orderBy('name')->get(['id', 'name', 'symbol']),
@@ -63,6 +64,7 @@ class ProductController extends Controller
             'product' => null,
             'categories' => Category::orderBy('name')->get(['id', 'name']),
             'units' => Unit::orderBy('name')->get(['id', 'name', 'symbol']),
+            'defaultLowStockThreshold' => AppSettings::defaultLowStockThreshold(),
         ]);
     }
 

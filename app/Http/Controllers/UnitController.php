@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\MasterDataRequest;
 use App\Models\Unit;
 use App\Support\ActivityLogger;
+use App\Support\AppSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -16,7 +17,7 @@ class UnitController extends Controller
     {
         return Inertia::render('MasterData/Index', [
             'resource' => $this->resource(),
-            'items' => Unit::query()->withCount('products')->latest()->paginate(20),
+            'items' => Unit::query()->withCount('products')->latest()->paginate(AppSettings::tablePerPage()),
             'canManage' => request()->user()->can('manage-units'),
         ]);
     }

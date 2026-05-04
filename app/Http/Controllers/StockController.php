@@ -6,6 +6,7 @@ use App\Http\Requests\StockAdjustmentRequest;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Support\ActivityLogger;
+use App\Support\AppSettings;
 use App\Support\StockCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,7 +39,7 @@ class StockController extends Controller
             ->when($request->date_from, fn ($query, $date) => $query->whereDate('created_at', '>=', $date))
             ->when($request->date_to, fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
             ->latest('created_at')
-            ->paginate(20)
+            ->paginate(AppSettings::tablePerPage())
             ->withQueryString()
             ->through(fn (StockMovement $movement): array => [
                 'id' => $movement->id,

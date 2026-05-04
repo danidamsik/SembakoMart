@@ -3,6 +3,7 @@ import { Head } from '@inertiajs/vue3';
 import { Printer, RotateCcw, ShoppingCart } from 'lucide-vue-next';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AppButton from '@/Components/AppButton.vue';
+import { formatCurrency } from '@/Utils/formatters';
 
 defineProps({
     sale: { type: Object, required: true },
@@ -15,12 +16,6 @@ const paymentLabels = {
     qris: 'QRIS',
     other: 'Other',
 };
-
-const formatCurrency = (value) => new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-}).format(Number(value ?? 0));
 
 const formatNumber = (value) => new Intl.NumberFormat('id-ID').format(Number(value ?? 0));
 

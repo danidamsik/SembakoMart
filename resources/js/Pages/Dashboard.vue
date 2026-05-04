@@ -16,6 +16,7 @@ import Badge from '@/Components/Badge.vue';
 import DataTable from '@/Components/DataTable.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import LoadingState from '@/Components/LoadingState.vue';
+import { formatCompactCurrency, formatCurrency } from '@/Utils/formatters';
 
 Chart.register(...registerables);
 
@@ -59,28 +60,9 @@ const transactionColumns = [
 
 const formatNumber = (value) => new Intl.NumberFormat('id-ID').format(Number(value ?? 0));
 
-const formatCurrency = (value) => new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-}).format(Number(value ?? 0));
-
 const formatValue = (card) => card.format === 'currency'
     ? formatCurrency(card.value)
     : formatNumber(card.value);
-
-const formatCompactCurrency = (value) => {
-    const amount = Number(value ?? 0);
-
-    if (amount === 0) {
-        return 'Rp 0';
-    }
-
-    return `Rp ${new Intl.NumberFormat('id-ID', {
-        notation: 'compact',
-        maximumFractionDigits: 1,
-    }).format(amount)}`;
-};
 
 const chartData = computed(() => ({
     labels: props.dashboard.chart.map((item) => item.label),

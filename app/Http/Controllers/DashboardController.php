@@ -8,6 +8,7 @@ use App\Models\Purchase;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\User;
+use App\Support\AppSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -105,7 +106,7 @@ class DashboardController extends Controller
         return $this->lowStockQuery()
             ->with(['category:id,name', 'unit:id,symbol'])
             ->orderBy('stock')
-            ->limit(8)
+            ->limit(AppSettings::dashboardTableLimit())
             ->get(['id', 'category_id', 'unit_id', 'code', 'name', 'stock', 'low_stock_threshold'])
             ->map(fn (Product $product): array => [
                 'id' => $product->id,
@@ -125,7 +126,7 @@ class DashboardController extends Controller
         $query = Sale::query()
             ->with('user:id,name')
             ->latest('sale_date')
-            ->limit(6);
+            ->limit(AppSettings::dashboardTableLimit());
 
         if ($user?->isCashier()) {
             $query->where('user_id', $user->id);

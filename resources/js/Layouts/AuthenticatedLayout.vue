@@ -24,6 +24,7 @@ import Badge from '@/Components/Badge.vue';
 import Breadcrumbs from '@/Components/Breadcrumbs.vue';
 import IconButton from '@/Components/IconButton.vue';
 import ToastHost from '@/Components/ToastHost.vue';
+import { useAppSettings } from '@/Composables/useAppSettings';
 
 defineProps({
     title: {
@@ -40,8 +41,17 @@ const page = usePage();
 const mobileOpen = ref(false);
 const userMenuOpen = ref(false);
 const expandedGroups = ref({});
+const { settings } = useAppSettings();
 
 const user = computed(() => page.props.auth.user);
+const storeName = computed(() => settings.value.storeName || 'SembakoMart');
+const storeInitials = computed(() => storeName.value
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join('')
+    .toUpperCase() || 'SM');
 
 const roleLabels = {
     super_admin: 'Super Admin',
@@ -155,7 +165,7 @@ const logout = () => {
             <div class="absolute inset-0 bg-slate-900/50" @click="mobileOpen = false" />
             <aside class="absolute inset-y-0 left-0 flex w-72 flex-col bg-white shadow-xl">
                 <div class="flex h-16 items-center justify-between border-b border-slate-200 px-4">
-                    <Link href="/dashboard" class="font-bold text-primary-800">SembakoMart</Link>
+                    <Link href="/dashboard" class="font-bold text-primary-800">{{ storeName }}</Link>
                     <IconButton label="Tutup menu" variant="ghost" @click="mobileOpen = false">
                         <X class="h-5 w-5" aria-hidden="true" />
                     </IconButton>
@@ -209,10 +219,9 @@ const logout = () => {
         <aside class="fixed inset-y-0 left-0 hidden w-72 border-r border-slate-200 bg-white lg:flex lg:flex-col">
             <div class="flex h-16 items-center border-b border-slate-200 px-5">
                 <Link href="/dashboard" class="flex items-center gap-3">
-                    <span class="flex h-9 w-9 items-center justify-center rounded-md bg-primary-700 text-sm font-bold text-white">SM</span>
+                    <span class="flex h-9 w-9 items-center justify-center rounded-md bg-primary-700 text-sm font-bold text-white">{{ storeInitials }}</span>
                     <span>
-                        <span class="block text-base font-bold text-slate-900">SembakoMart</span>
-                        <span class="block text-xs font-medium text-slate-500">Management System</span>
+                        <span class="block text-base font-bold text-slate-900">{{ storeName }}</span>
                     </span>
                 </Link>
             </div>

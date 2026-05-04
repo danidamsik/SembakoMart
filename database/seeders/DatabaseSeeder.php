@@ -175,10 +175,6 @@ class DatabaseSeeder extends Seeder
             ['id' => 5, 'key' => 'receipt_footer', 'value' => 'Terima kasih sudah berbelanja.', 'description' => 'Footer nota', 'created_at' => $now, 'updated_at' => $now],
             ['id' => 6, 'key' => 'default_low_stock_threshold', 'value' => '10', 'description' => 'Batas stok minimum default', 'created_at' => $now, 'updated_at' => $now],
             ['id' => 7, 'key' => 'dashboard_table_per_page', 'value' => '20', 'description' => 'Jumlah data per halaman tabel dashboard', 'created_at' => $now, 'updated_at' => $now],
-            ['id' => 8, 'key' => 'currency', 'value' => 'IDR', 'description' => 'Mata uang aplikasi', 'created_at' => $now, 'updated_at' => $now],
-            ['id' => 9, 'key' => 'timezone', 'value' => 'Asia/Makassar', 'description' => 'Timezone aplikasi', 'created_at' => $now, 'updated_at' => $now],
-            ['id' => 10, 'key' => 'report_export_formats', 'value' => 'pdf,xlsx', 'description' => 'Format export laporan yang didukung', 'created_at' => $now, 'updated_at' => $now],
-            ['id' => 11, 'key' => 'upload_max_file_size_mb', 'value' => '2', 'description' => 'Batas upload gambar produk', 'created_at' => $now, 'updated_at' => $now],
         ]);
     }
 

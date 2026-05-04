@@ -10,6 +10,7 @@ import EmptyState from '@/Components/EmptyState.vue';
 import ErrorState from '@/Components/ErrorState.vue';
 import FormField from '@/Components/FormField.vue';
 import SelectInput from '@/Components/SelectInput.vue';
+import { formatCurrency } from '@/Utils/formatters';
 
 const props = defineProps({
     reports: { type: Array, default: () => [] },
@@ -37,7 +38,7 @@ const summaryItems = computed(() => Object.entries(props.summary ?? {}).map(([ke
 
 const formatValue = (key, value) => {
     if (['total', 'amount', 'total_sales', 'total_purchases', 'total_expenses', 'revenue', 'cost', 'gross_profit'].includes(key)) {
-        return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(value ?? 0));
+        return formatCurrency(value);
     }
 
     if (typeof value === 'number') {

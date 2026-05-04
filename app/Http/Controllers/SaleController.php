@@ -6,6 +6,7 @@ use App\Http\Requests\SaleRequest;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Support\ActivityLogger;
+use App\Support\AppSettings;
 use App\Support\CodeGenerator;
 use App\Support\SaleCalculator;
 use Illuminate\Http\JsonResponse;
@@ -184,7 +185,7 @@ class SaleController extends Controller
             ->latest('id');
 
         return Inertia::render('Sales/Index', [
-            'sales' => $query->paginate(20)->withQueryString()->through(fn (Sale $sale): array => $this->serializeSale($sale)),
+            'sales' => $query->paginate(AppSettings::tablePerPage())->withQueryString()->through(fn (Sale $sale): array => $this->serializeSale($sale)),
             'filters' => $request->only(['payment_method', 'date_from', 'date_to']),
         ]);
     }

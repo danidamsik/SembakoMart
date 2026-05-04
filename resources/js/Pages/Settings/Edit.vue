@@ -4,7 +4,6 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import AppButton from '@/Components/AppButton.vue';
 import FormField from '@/Components/FormField.vue';
 import NumberInput from '@/Components/NumberInput.vue';
-import SelectInput from '@/Components/SelectInput.vue';
 import TextInput from '@/Components/TextInput.vue';
 import TextareaInput from '@/Components/TextareaInput.vue';
 
@@ -26,10 +25,6 @@ const form = useForm({
         receipt_footer: valueOf('receipt_footer'),
         default_low_stock_threshold: valueOf('default_low_stock_threshold', 10),
         dashboard_table_per_page: valueOf('dashboard_table_per_page', 20),
-        currency: valueOf('currency', 'IDR'),
-        timezone: valueOf('timezone', 'Asia/Makassar'),
-        report_export_formats: valueOf('report_export_formats', 'pdf,xlsx'),
-        upload_max_file_size_mb: valueOf('upload_max_file_size_mb', 2),
     },
 });
 
@@ -53,7 +48,7 @@ const error = (key) => form.errors[`settings.${key}`];
         ]"
     >
         <template #description>
-            Simpan konfigurasi non-sensitif untuk toko, nota, pagination, currency, timezone, dan upload.
+            Simpan konfigurasi toko, nota, pagination, dan batas stok minimum.
         </template>
 
         <form class="space-y-6" @submit.prevent="submit">
@@ -89,43 +84,14 @@ const error = (key) => form.errors[`settings.${key}`];
                         <NumberInput id="default_low_stock_threshold" v-model="form.settings.default_low_stock_threshold" />
                     </FormField>
 
-                    <FormField id="dashboard_table_per_page" label="Pagination Dashboard" :error="error('dashboard_table_per_page')">
+                    <FormField id="dashboard_table_per_page" label="Pagination Tabel" :error="error('dashboard_table_per_page')">
                         <NumberInput id="dashboard_table_per_page" v-model="form.settings.dashboard_table_per_page" min="5" step="1" />
-                    </FormField>
-
-                    <FormField id="currency" label="Currency" :error="error('currency')">
-                        <SelectInput
-                            id="currency"
-                            v-model="form.settings.currency"
-                            :options="[{ value: 'IDR', label: 'IDR' }]"
-                            placeholder="Pilih currency"
-                        />
-                    </FormField>
-
-                    <FormField id="timezone" label="Timezone" :error="error('timezone')">
-                        <SelectInput
-                            id="timezone"
-                            v-model="form.settings.timezone"
-                            :options="[
-                                { value: 'Asia/Makassar', label: 'Asia/Makassar' },
-                                { value: 'Asia/Singapore', label: 'Asia/Singapore' },
-                            ]"
-                            placeholder="Pilih timezone"
-                        />
-                    </FormField>
-
-                    <FormField id="report_export_formats" label="Format Export" :error="error('report_export_formats')">
-                        <TextInput id="report_export_formats" v-model="form.settings.report_export_formats" class="block w-full" />
-                    </FormField>
-
-                    <FormField id="upload_max_file_size_mb" label="Batas Upload Gambar" :error="error('upload_max_file_size_mb')" hint="Maksimal MVP: 2 MB">
-                        <NumberInput id="upload_max_file_size_mb" v-model="form.settings.upload_max_file_size_mb" min="1" max="2" step="1" />
                     </FormField>
                 </div>
             </section>
 
             <div class="flex justify-end">
-                <AppButton type="submit" :loading="form.processing">Simpan Settings</AppButton>
+                <AppButton type="submit" :loading="form.processing">Simpan & Terapkan</AppButton>
             </div>
         </form>
     </AuthenticatedLayout>

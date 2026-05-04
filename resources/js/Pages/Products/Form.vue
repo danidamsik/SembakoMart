@@ -8,6 +8,7 @@ const props = defineProps({
     product: { type: Object, default: null },
     categories: { type: Array, required: true },
     units: { type: Array, required: true },
+    defaultLowStockThreshold: { type: Number, default: 0 },
 });
 
 const isEdit = computed(() => Boolean(props.product));
@@ -22,7 +23,7 @@ const form = useForm({
     purchase_price: props.product?.purchase_price ?? 0,
     selling_price: props.product?.selling_price ?? 0,
     stock: props.product?.stock ?? 0,
-    low_stock_threshold: props.product?.low_stock_threshold ?? 0,
+    low_stock_threshold: props.product?.low_stock_threshold ?? props.defaultLowStockThreshold,
     is_active: props.product ? (props.product.is_active ? 1 : 0) : 1,
 });
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\User;
+use App\Support\AppSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -18,7 +19,7 @@ class UserManagementController extends Controller
         $users = User::query()
             ->withCount(['purchases', 'sales', 'stockMovements', 'expenses', 'activityLogs'])
             ->latest()
-            ->paginate(20)
+            ->paginate(AppSettings::tablePerPage())
             ->through(fn (User $user): array => $this->serializeUser($user));
 
         return Inertia::render('Users/Index', [

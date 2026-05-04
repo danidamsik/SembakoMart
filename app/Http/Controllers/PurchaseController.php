@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Support\ActivityLogger;
+use App\Support\AppSettings;
 use App\Support\CodeGenerator;
 use App\Support\PurchaseCalculator;
 use App\Support\StockCalculator;
@@ -165,7 +166,7 @@ class PurchaseController extends Controller
             ->latest('id');
 
         return Inertia::render('Purchases/Index', [
-            'purchases' => $query->paginate(20)->withQueryString()->through(fn (Purchase $purchase): array => $this->serializePurchase($purchase)),
+            'purchases' => $query->paginate(AppSettings::tablePerPage())->withQueryString()->through(fn (Purchase $purchase): array => $this->serializePurchase($purchase)),
             'filters' => $request->only(['status', 'supplier_id', 'date_from', 'date_to']),
             'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
             'draftOnly' => $draftOnly,

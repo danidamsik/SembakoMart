@@ -10,6 +10,7 @@ import EmptyState from '@/Components/EmptyState.vue';
 import FormField from '@/Components/FormField.vue';
 import IconButton from '@/Components/IconButton.vue';
 import Pagination from '@/Components/Pagination.vue';
+import { formatCurrency } from '@/Utils/formatters';
 
 const props = defineProps({
     sales: { type: Object, required: true },
@@ -30,12 +31,6 @@ const columns = [
     { key: 'total_amount', label: 'Total', align: 'right' },
     { key: 'actions', label: 'Aksi', align: 'right' },
 ];
-
-const formatCurrency = (value) => new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-}).format(Number(value ?? 0));
 
 const applyFilters = () => {
     router.get('/receipts', filterForm.value, { preserveState: true, replace: true });

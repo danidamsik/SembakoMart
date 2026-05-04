@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Sale;
-use App\Models\Setting;
+use App\Support\AppSettings;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,7 +23,7 @@ class ReceiptController extends Controller
             ->latest('id');
 
         return Inertia::render('Receipts/Index', [
-            'sales' => $query->paginate(20)->withQueryString()->through(fn (Sale $sale): array => $this->serializeSale($sale)),
+            'sales' => $query->paginate(AppSettings::tablePerPage())->withQueryString()->through(fn (Sale $sale): array => $this->serializeSale($sale)),
             'filters' => $request->only(['date_from', 'date_to']),
         ]);
     }
@@ -80,18 +80,11 @@ class ReceiptController extends Controller
 
     private function storeSettings(): array
     {
-        $settings = Setting::whereIn('key', [
-            'store_name',
-            'store_address',
-            'store_phone',
-            'receipt_footer',
-        ])->pluck('value', 'key');
-
         return [
-            'name' => $settings->get('store_name', 'SembakoMart'),
-            'address' => $settings->get('store_address'),
-            'phone' => $settings->get('store_phone'),
-            'footer' => $settings->get('receipt_footer'),
+            'name' => AppSettings::get('store_name'),
+            'address' => AppSettings::get('store_address'),
+            'phone' => AppSettings::get('store_phone'),
+            'footer' => AppSettings::get('receipt_footer'),
         ];
     }
 }

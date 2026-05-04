@@ -4,6 +4,7 @@ import { Head, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import CartSummaryPanel from '@/Pages/Pos/Partials/CartSummaryPanel.vue';
 import ProductPaymentPanel from '@/Pages/Pos/Partials/ProductPaymentPanel.vue';
+import { formatCurrency } from '@/Utils/formatters';
 
 const search = ref('');
 const products = ref([]);
@@ -20,12 +21,6 @@ const form = useForm({
 const subtotal = computed(() => form.items.reduce((total, item) => total + ((Number(item.quantity || 0) * Number(item.selling_price || 0)) - Number(item.discount || 0)), 0));
 const total = computed(() => Math.max(subtotal.value - Number(form.discount || 0), 0));
 const changeAmount = computed(() => form.payment_method === 'cash' ? Math.max(Number(form.paid_amount || 0) - total.value, 0) : 0);
-
-const formatCurrency = (value) => new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-}).format(Number(value ?? 0));
 
 const formatNumber = (value) => new Intl.NumberFormat('id-ID').format(Number(value ?? 0));
 

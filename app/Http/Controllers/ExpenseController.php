@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ExpenseRequest;
 use App\Models\ActivityLog;
 use App\Models\Expense;
+use App\Support\AppSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -23,7 +24,7 @@ class ExpenseController extends Controller
             ->latest('id');
 
         return Inertia::render('Expenses/Index', [
-            'expenses' => $query->paginate(20)->withQueryString()->through(fn (Expense $expense): array => $this->serializeExpense($expense)),
+            'expenses' => $query->paginate(AppSettings::tablePerPage())->withQueryString()->through(fn (Expense $expense): array => $this->serializeExpense($expense)),
             'filters' => $request->only(['category', 'date_from', 'date_to']),
             'categories' => Expense::query()
                 ->select('category')

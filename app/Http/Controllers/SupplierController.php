@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\MasterDataRequest;
 use App\Models\Supplier;
 use App\Support\ActivityLogger;
+use App\Support\AppSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -16,7 +17,7 @@ class SupplierController extends Controller
     {
         return Inertia::render('MasterData/Index', [
             'resource' => $this->resource(),
-            'items' => Supplier::query()->withCount('purchases')->latest()->paginate(20),
+            'items' => Supplier::query()->withCount('purchases')->latest()->paginate(AppSettings::tablePerPage()),
             'canManage' => request()->user()->can('manage-suppliers'),
         ]);
     }

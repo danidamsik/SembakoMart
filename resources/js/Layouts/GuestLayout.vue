@@ -1,5 +1,19 @@
 <script setup>
+import { computed } from 'vue';
 import ToastHost from '@/Components/ToastHost.vue';
+import { useAppSettings } from '@/Composables/useAppSettings';
+
+const { settings } = useAppSettings();
+const storeName = computed(() => settings.value.storeName || 'SembakoMart');
+const storeTagline = computed(() => settings.value.storeTagline || 'Management System');
+const storeFooter = computed(() => settings.value.storeAddress || storeTagline.value);
+const storeInitials = computed(() => storeName.value
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join('')
+    .toUpperCase() || 'SM');
 </script>
 
 <template>
@@ -10,10 +24,10 @@ import ToastHost from '@/Components/ToastHost.vue';
             <section class="hidden bg-primary-800 px-10 py-12 text-white lg:flex lg:flex-col lg:justify-between">
                 <div>
                     <div class="flex items-center gap-3">
-                        <span class="flex h-11 w-11 items-center justify-center rounded-md bg-white text-base font-bold text-primary-800">SM</span>
+                        <span class="flex h-11 w-11 items-center justify-center rounded-md bg-white text-base font-bold text-primary-800">{{ storeInitials }}</span>
                         <div>
-                            <p class="text-lg font-bold">SembakoMart</p>
-                            <p class="text-sm text-primary-100">Management System</p>
+                            <p class="text-lg font-bold">{{ storeName }}</p>
+                            <p class="text-sm text-primary-100">{{ storeTagline }}</p>
                         </div>
                     </div>
                     <div class="mt-24 max-w-xl">
@@ -24,17 +38,17 @@ import ToastHost from '@/Components/ToastHost.vue';
                         </p>
                     </div>
                 </div>
-                <p class="text-sm text-primary-100">Makassar · Asia/Makassar · IDR</p>
+                <p class="text-sm text-primary-100">{{ storeFooter }}</p>
             </section>
 
             <section class="flex items-center justify-center px-4 py-8 sm:px-6">
                 <div class="w-full max-w-md">
                     <div class="mb-8 lg:hidden">
                         <div class="flex items-center gap-3">
-                            <span class="flex h-10 w-10 items-center justify-center rounded-md bg-primary-700 text-sm font-bold text-white">SM</span>
+                            <span class="flex h-10 w-10 items-center justify-center rounded-md bg-primary-700 text-sm font-bold text-white">{{ storeInitials }}</span>
                             <div>
-                                <p class="text-lg font-bold text-slate-900">SembakoMart</p>
-                                <p class="text-sm text-slate-500">Management System</p>
+                                <p class="text-lg font-bold text-slate-900">{{ storeName }}</p>
+                                <p class="text-sm text-slate-500">{{ storeTagline }}</p>
                             </div>
                         </div>
                     </div>

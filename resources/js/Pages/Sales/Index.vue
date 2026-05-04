@@ -12,6 +12,7 @@ import FormField from '@/Components/FormField.vue';
 import IconButton from '@/Components/IconButton.vue';
 import Pagination from '@/Components/Pagination.vue';
 import SelectInput from '@/Components/SelectInput.vue';
+import { formatCurrency } from '@/Utils/formatters';
 
 const props = defineProps({
     sales: { type: Object, required: true },
@@ -46,12 +47,6 @@ const paymentLabels = {
     qris: 'QRIS',
     other: 'Other',
 };
-
-const formatCurrency = (value) => new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-}).format(Number(value ?? 0));
 
 const applyFilters = () => {
     router.get('/sales', filterForm.value, { preserveState: true, replace: true });

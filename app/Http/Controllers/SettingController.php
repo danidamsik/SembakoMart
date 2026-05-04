@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdateSettingsRequest;
 use App\Models\Setting;
 use App\Support\ActivityLogger;
+use App\Support\AppSettings;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -37,6 +38,8 @@ class SettingController extends Controller
             );
         }
 
+        AppSettings::flush();
+
         $after = Setting::whereIn('key', array_keys($settings))->pluck('value', 'key')->all();
 
         ActivityLogger::log($request, 'update_settings', 'settings', 'Settings diperbarui.', null, null, [
@@ -51,6 +54,6 @@ class SettingController extends Controller
 
         return redirect()
             ->route('settings.edit')
-            ->with('success', 'Settings berhasil disimpan.');
+            ->with('success', 'Settings berhasil disimpan dan diterapkan ke sistem.');
     }
 }

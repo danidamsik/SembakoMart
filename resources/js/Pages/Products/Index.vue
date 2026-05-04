@@ -12,6 +12,8 @@ import Modal from '@/Components/Modal.vue';
 import Pagination from '@/Components/Pagination.vue';
 import SelectInput from '@/Components/SelectInput.vue';
 import TextInput from '@/Components/TextInput.vue';
+import { useAppSettings } from '@/Composables/useAppSettings';
+import { formatCurrency } from '@/Utils/formatters';
 import ProductForm from '@/Pages/Products/Partials/ProductForm.vue';
 
 const props = defineProps({
@@ -30,6 +32,7 @@ const filterForm = ref({
 });
 const productModalMode = ref(null);
 const selectedProduct = ref(null);
+const { settings } = useAppSettings();
 
 const productFormData = (product = null) => ({
     category_id: product?.category_id ?? '',
@@ -40,7 +43,7 @@ const productFormData = (product = null) => ({
     purchase_price: product?.purchase_price ?? 0,
     selling_price: product?.selling_price ?? 0,
     stock: product?.stock ?? 0,
-    low_stock_threshold: product?.low_stock_threshold ?? 0,
+    low_stock_threshold: product?.low_stock_threshold ?? settings.value.defaultLowStockThreshold ?? 0,
     is_active: product ? (product.is_active ? 1 : 0) : 1,
 });
 
@@ -71,12 +74,6 @@ const columns = computed(() => [
     ...baseColumns,
     ...(props.canManage ? [{ key: 'actions', label: 'Aksi', align: 'right' }] : []),
 ]);
-
-const formatCurrency = (value) => new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-}).format(Number(value ?? 0));
 
 const formatNumber = (value) => new Intl.NumberFormat('id-ID').format(Number(value ?? 0));
 

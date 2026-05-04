@@ -15,10 +15,6 @@ class UpdateSettingsRequest extends FormRequest
         'receipt_footer',
         'default_low_stock_threshold',
         'dashboard_table_per_page',
-        'currency',
-        'timezone',
-        'report_export_formats',
-        'upload_max_file_size_mb',
     ];
 
     public function authorize(): bool
@@ -37,10 +33,6 @@ class UpdateSettingsRequest extends FormRequest
             'settings.receipt_footer' => ['nullable', 'string', 'max:255'],
             'settings.default_low_stock_threshold' => ['required', 'numeric', 'min:0', 'max:999999'],
             'settings.dashboard_table_per_page' => ['required', 'integer', 'min:5', 'max:100'],
-            'settings.currency' => ['required', 'string', 'in:IDR'],
-            'settings.timezone' => ['required', 'timezone'],
-            'settings.report_export_formats' => ['required', 'string', 'regex:/^(pdf|xlsx)(,(pdf|xlsx))*$/'],
-            'settings.upload_max_file_size_mb' => ['required', 'integer', 'min:1', 'max:2'],
         ];
     }
 

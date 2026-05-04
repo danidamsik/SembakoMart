@@ -11,6 +11,7 @@ import IconButton from '@/Components/IconButton.vue';
 import NumberInput from '@/Components/NumberInput.vue';
 import SelectInput from '@/Components/SelectInput.vue';
 import TextareaInput from '@/Components/TextareaInput.vue';
+import { formatCurrency } from '@/Utils/formatters';
 
 const props = defineProps({
     suppliers: { type: Array, default: () => [] },
@@ -39,12 +40,6 @@ const statusOptions = computed(() => props.canComplete
 
 const subtotal = computed(() => form.items.reduce((total, item) => total + (Number(item.quantity || 0) * Number(item.purchase_price || 0)), 0));
 const total = computed(() => Math.max(subtotal.value - Number(form.discount || 0), 0));
-
-const formatCurrency = (value) => new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-}).format(Number(value ?? 0));
 
 const productFor = (id) => props.products.find((product) => Number(product.id) === Number(id));
 

@@ -14,6 +14,7 @@ import Modal from '@/Components/Modal.vue';
 import Pagination from '@/Components/Pagination.vue';
 import SelectInput from '@/Components/SelectInput.vue';
 import ExpenseForm from '@/Pages/Expenses/Partials/ExpenseForm.vue';
+import { formatCurrency } from '@/Utils/formatters';
 
 const props = defineProps({
     expenses: { type: Object, required: true },
@@ -52,12 +53,6 @@ const columns = [
     { key: 'user', label: 'User' },
     { key: 'actions', label: 'Aksi', align: 'right' },
 ];
-
-const formatCurrency = (value) => new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-}).format(Number(value ?? 0));
 
 const applyFilters = () => {
     router.get('/expenses', filterForm.value, { preserveState: true, replace: true });
