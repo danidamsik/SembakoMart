@@ -73,10 +73,6 @@ class SettingsTest extends TestCase
             'receipt_footer' => 'Terima kasih sudah berbelanja.',
             'default_low_stock_threshold' => 10,
             'dashboard_table_per_page' => 20,
-            'currency' => 'IDR',
-            'timezone' => 'Asia/Makassar',
-            'report_export_formats' => 'pdf,xlsx',
-            'upload_max_file_size_mb' => 2,
         ], $overrides);
     }
 }

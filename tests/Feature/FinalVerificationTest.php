@@ -71,10 +71,10 @@ class FinalVerificationTest extends TestCase
         $this->assertSame(4, Sale::count());
         $this->assertSame(34, StockMovement::count());
         $this->assertSame(5, Expense::count());
-        $this->assertSame(11, Setting::count());
+        $this->assertSame(7, Setting::count());
 
         $this->assertDatabaseHas('users', [
-            'email' => 'superadmin@sembakomart.test',
+            'email' => 'superadmin@gmail.com',
             'role' => User::ROLE_SUPER_ADMIN,
             'is_active' => true,
         ]);
@@ -89,7 +89,7 @@ class FinalVerificationTest extends TestCase
     public function test_seeded_active_accounts_can_login_and_inactive_account_is_blocked(): void
     {
         foreach ([
-            'superadmin@sembakomart.test',
+            'superadmin@gmail.com',
             'sari@sembakomart.test',
             'wawan@sembakomart.test',
         ] as $email) {
@@ -187,7 +187,7 @@ class FinalVerificationTest extends TestCase
 
     public function test_seeded_reports_and_exports_are_available_with_expected_filters(): void
     {
-        $superAdmin = User::where('email', 'superadmin@sembakomart.test')->firstOrFail();
+        $superAdmin = User::where('email', 'superadmin@gmail.com')->firstOrFail();
 
         $this->actingAs($superAdmin)
             ->get(route('reports.show', ['report' => 'sales', 'date_from' => '2026-04-30', 'date_to' => '2026-04-30']))
@@ -231,7 +231,7 @@ class FinalVerificationTest extends TestCase
 
     public function test_hard_delete_restrictions_protect_seeded_related_data(): void
     {
-        $superAdmin = User::where('email', 'superadmin@sembakomart.test')->firstOrFail();
+        $superAdmin = User::where('email', 'superadmin@gmail.com')->firstOrFail();
         $product = Product::where('name', 'Beras Ramos')->firstOrFail();
         $supplier = Supplier::where('name', 'CV Sumber Beras')->firstOrFail();
 
